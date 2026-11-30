@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePermission } from "./permissions-context";
-import { ArrowDownUp, ArrowRightLeft, Camera, Eye, FileText, Filter, LogIn, Pencil, Plus, Settings2 } from "lucide-react";
+import { ArrowDownUp, ArrowRightLeft, Camera, Eye, FileText, Filter, LogIn, Pencil, Plus, Settings2, Undo2 } from "lucide-react";
 import { api } from "../lib/api";
 import { integerInput, money, parseIntegerInput } from "../lib/format";
 import { formatDateInAr, formatDateShortInAr, todayInAr } from "../lib/dates";
 import { AbmFormModal, type AbmField } from "./modal/abm-form-modal";
 import { ClientCompletionDialog } from "./client-completion-dialog";
+import { WorkshopIntakeRemovalDialog } from "./workshop-intake-removal-dialog";
 import type {
   ClientCompletionResponse,
   ClienteResponse,
@@ -119,6 +120,8 @@ export function MotoDetail({
   const [circuitTarget, setCircuitTarget] = useState<"TALLER" | "VENTA" | null>(null);
   const [circuitReason, setCircuitReason] = useState("");
   const [circuitSaving, setCircuitSaving] = useState(false);
+  const [intakeToRemove, setIntakeToRemove] = useState<MotovehiculoResponse | null>(null);
+  const [intakeRemovalSaving, setIntakeRemovalSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   // Subida optimista: mientras se procesa y se guarda la foto se muestra la vista previa local.
   // Si el guardado falla, el estado se descarta y vuelve a verse la foto anterior (rollback).
@@ -353,6 +356,20 @@ export function MotoDetail({
       setCircuitSaving(false);
     }
   };
+  const removeIntakeFromWorkshop = async (target: MotovehiculoResponse) => {
+    if (intakeRemovalSaving) return;
+    setIntakeRemovalSaving(true);
+    try {
+      const next = await api<MotovehiculoResponse>(`/motovehiculos/${target.id}/ingreso`, { method: "DELETE" });
+      setMoto(next);
+      setIntakeToRemove(null);
+      notify(`${target.patente} volvió a Disponible.`);
+    } catch (reason) {
+      notify(errorMessage(reason), "error");
+    } finally {
+      setIntakeRemovalSaving(false);
+    }
+  };
   if (error) return <div className="page"><button className="back" onClick={onBack}>← Volver</button><EmptyState title="No se pudo cargar la moto" body="Revisá la notificación y volvé a intentar." action={<button className="button secondary" onClick={() => load()}>Reintentar</button>} /></div>;
   if (!moto) return <div className="page"><LoadingState label="Cargando perfil de la moto..." /></div>;
 
@@ -366,6 +383,7 @@ export function MotoDetail({
   ];
   const latestFicha = fichas?.content[0] ?? null;
   const openFicha = fichas?.content.find((ficha) => ["Pendiente", "En proceso", "En revisión"].includes(ficha.estado)) ?? null;
+  const canCancelWorkshopIntake = can("motos.circuito") && fichas !== null && !openFicha && moto.ingresada && moto.seccion === "Taller" && moto.estado === "Ingresada Taller";
   const fichaHistory = fichas?.content.filter((ficha) => ficha.id !== openFicha?.id) ?? [];
   const latestService = servicePage === 1 ? services?.content[0] ?? null : null;
   const serviceHistory = servicePage === 1 ? services?.content.slice(1) ?? [] : services?.content ?? [];
@@ -398,6 +416,7 @@ export function MotoDetail({
           <div className="moto-profile-actions">
             {!moto.ingresada ? (can("motos.ingresar_taller") ? <button className="moto-profile-action" onClick={() => onIntake(moto.patente)}><LogIn size={20} />Ingresar moto</button> : null) : moto.seccion === "Venta" ? <button className="moto-profile-action" onClick={() => saleFicha ? onOpenSale(saleFicha.id) : setTab("venta")}><FileText size={20} />Abrir ficha de venta</button> : moto.seccion === "Taller" ? <button className="moto-profile-action" onClick={() => setTab("fichas")}><FileText size={20} />Abrir ficha taller</button> : <span className="moto-profile-note">La entrega se completa desde la ficha terminada</span>}
             {moto.ingresada && moto.seccion && (can("motos.circuito") ? <button className="moto-profile-action" onClick={openCircuitChange}><ArrowRightLeft size={20} />{moto.seccion === "Venta" ? "Pasar a taller" : "Pasar a ventas"}</button> : null)}
+            {canCancelWorkshopIntake && <button type="button" className="moto-profile-action moto-profile-action-danger" onClick={() => setIntakeToRemove(moto)} aria-label={"Sacar del Taller " + moto.patente}><Undo2 size={20} aria-hidden="true" />Sacar del Taller</button>}
           </div>
           <div className="moto-profile-state"><span>Estado</span><StatusBadge status={moto.estado} /></div>
         </div>
@@ -592,6 +611,12 @@ export function MotoDetail({
           <div className="modal-actions"><button type="button" className="button secondary" onClick={() => setCircuitTarget(null)} disabled={circuitSaving}>Cancelar</button><button className="button primary" disabled={!circuitReason.trim() || circuitSaving || !can("motos.circuito")}>{circuitSaving ? "Guardando..." : "Confirmar cambio"}</button></div>
         </form>
       </Dialog>
+      <WorkshopIntakeRemovalDialog
+        moto={intakeToRemove}
+        saving={intakeRemovalSaving}
+        onClose={() => setIntakeToRemove(null)}
+        onConfirm={() => { if (intakeToRemove) void removeIntakeFromWorkshop(intakeToRemove); }}
+      />
       <AbmFormModal
         key={`${moto.id}-${profileEditorOpen ? "open" : "closed"}`}
         open={profileEditorOpen}

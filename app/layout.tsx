@@ -8,6 +8,7 @@ import "../components/vehicle-image.css";
 import "../components/backup-panel.css";
 import "../components/roles-view.css";
 import "../components/modal.css";
+import "../components/workshop-intake-removal-dialog.css";
 import "../components/landing.css";
 export const metadata: Metadata = {
   title: "Software de gestión para talleres de motos",

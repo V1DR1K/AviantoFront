@@ -27,6 +27,7 @@ export function IntakeView({ open, initialPlate, onClose, onOpenProfile, canStar
   const [section, setSection] = useState<"TALLER" | "VENTA">("TALLER");
   const [newClientOpen, setNewClientOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [completed, setCompleted] = useState(false);
   const [brandsError, setBrandsError] = useState<string | null>(null);
   const autoSearchedPlate = useRef<string | null>(null);
   const [photo, setPhoto] = useState<VehiclePhotoChange | null>(null);
@@ -82,6 +83,7 @@ export function IntakeView({ open, initialPlate, onClose, onOpenProfile, canStar
         notify(`La moto se ingresó, pero no se pudo guardar la foto: ${reason instanceof Error ? reason.message : "error desconocido"}`, "warning");
       }
       discardVehiclePhoto(photo); setPhoto(null);
+      setCompleted(true);
       notify(section === "TALLER" ? "Moto ingresada en Taller." : "Moto ingresada y disponible en venta.");
       onOpenProfile(next.id);
     } catch (reason) { notify(reason instanceof Error ? reason.message : "No se pudo ingresar la moto.", "error"); }
@@ -92,7 +94,7 @@ export function IntakeView({ open, initialPlate, onClose, onOpenProfile, canStar
     ? brands.map((brand) => ({ value: brand.id, label: brand.nombre }))
     : [{ value: "__brands-empty", label: loadingBrands ? "Cargando marcas..." : "No hay marcas disponibles", disabled: true }];
   const dirty = searched || Object.keys(values).length > 0 || section !== "TALLER" || photo !== null;
-  return <Dialog open={open} title="Ingresar una moto" onClose={onClose} size="lg" dirty={dirty}>
+  return <Dialog open={open && !completed} title="Ingresar una moto" onClose={onClose} size="lg" dirty={dirty}>
      <p>Buscá la moto y elegí el destino operativo antes de abrir su perfil.</p>
       <section className="panel intake-card">
         <div className="intake-field">

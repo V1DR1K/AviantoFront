@@ -118,6 +118,8 @@ body main.login-page .login-card .button.primary { background: var(--brand-white
 .moto-profile-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .moto-profile-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 14px; border: 1px solid var(--brand-white); border-radius: var(--radius-control); background: transparent; color: var(--brand-white); font-size: 1rem; font-weight: 700; box-shadow: 0 7px 13px rgb(0 0 0 / .18); }
 .moto-profile-action:hover { background: rgb(255 255 255 / .1); }
+.moto-profile-action-danger { grid-column: 1 / -1; border-color: var(--brand-red); background: var(--brand-red); }
+.moto-profile-action-danger:hover { background: color-mix(in srgb, var(--brand-red) 88%, black); }
 .moto-profile-note { display: grid; place-items: center; min-height: 48px; color: var(--brand-white); }
 .moto-profile-state { grid-column: 1 / -1; display: grid; justify-self: center; align-content: center; gap: 1px; width: min(190px, 100%); min-height: 56px; padding: 6px 12px; border-radius: var(--radius-field); background: var(--brand-white); color: var(--brand-blue); }
 .moto-profile-state > span { font-size: var(--text-sm); }

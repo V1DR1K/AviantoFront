@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { usePermission } from "./permissions-context";
 import type { ReactNode } from "react";
-import { ArrowDownUp, ArrowLeft, Check, ChevronDown, Download, Edit3, Eye, ExternalLink, FileDown, FileText, Filter, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
+import { ArrowDownUp, ArrowLeft, Check, ChevronDown, Download, Edit3, Eye, ExternalLink, FileDown, FileText, Filter, MoreHorizontal, Plus, Trash2, Undo2, X } from "lucide-react";
 import { api, download, objectUrl } from "../lib/api";
 import { foreignMoney, GANANCIA_REPUESTOS_PCT, integerInput, money, parseIntegerInput, paymentAmount } from "../lib/format";
 import { daysAgoInAr, formatDateInAr, todayInAr } from "../lib/dates";
@@ -38,6 +38,7 @@ import { VehicleImage } from "./vehicle-image";
 import { AviantoRecordList } from "./avianto-records";
 import { AviantoPage, AviantoPageHeader, AviantoPanel, AviantoPanelHeader, StickyActionBar } from "./avianto-layout";
 import { ClientCompletionDialog } from "./client-completion-dialog";
+import { WorkshopIntakeRemovalDialog } from "./workshop-intake-removal-dialog";
 
 const splitVehicleName = (value: string) => {
   const [make, ...modelParts] = value.trim().split(/\s+/);
@@ -276,6 +277,8 @@ export function FichasView({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [page, setPage] = useState(1);
+  const [intakeToRemove, setIntakeToRemove] = useState<MotovehiculoResponse | null>(null);
+  const [intakeRemovalSaving, setIntakeRemovalSaving] = useState(false);
   const pendingIntake = status === "Ingresada Taller";
   useEffect(() => {
     const controller = new AbortController();
@@ -321,6 +324,20 @@ export function FichasView({
     direction,
   };
   const toggleDirection = () => setDirection((d) => (d === "ASC" ? "DESC" : "ASC"));
+  const removeIntakeFromWorkshop = async (moto: MotovehiculoResponse) => {
+    if (intakeRemovalSaving) return;
+    setIntakeRemovalSaving(true);
+    try {
+      await api<MotovehiculoResponse>(`/motovehiculos/${moto.id}/ingreso`, { method: "DELETE" });
+      setIntakeToRemove(null);
+      setReloadKey((key) => key + 1);
+      notify(`${moto.patente} volvió a Disponible.`);
+    } catch (reason) {
+      notify(errorMessage(reason), "error");
+    } finally {
+      setIntakeRemovalSaving(false);
+    }
+  };
   return (
     <AviantoPage>
       <AviantoPageHeader title="Fichas de trabajo" description="Consultá y administrá las órdenes de trabajo del taller." actions={(can("fichas.crear") ? <button className="button primary" onClick={onNewOrder}><Plus size={19} />Nueva ficha</button> : null)} />
@@ -355,7 +372,10 @@ export function FichasView({
                { label: "Cliente", value: moto.propietario ?? "Sin propietario", wide: true },
                { label: "Estado", value: <StatusBadge status={moto.estado} /> },
                { label: "Ficha", value: "Sin ficha" },
-             ], actions: <button type="button" className="text-button" onClick={() => onOpenMoto(moto.id)} aria-label={`Ver perfil ${moto.patente}`}><Eye size={17} />Abrir perfil</button>,
+             ], actions: <>
+               <button type="button" className="text-button" onClick={() => onOpenMoto(moto.id)} aria-label={"Ver perfil " + moto.patente}><Eye size={17} />Abrir perfil</button>
+               {can("motos.circuito") && <button type="button" className="text-button danger-action" onClick={() => setIntakeToRemove(moto)} aria-label={"Sacar del Taller " + moto.patente}><Undo2 size={17} aria-hidden="true" />Sacar del Taller</button>}
+             </>,
            }))} />
          ) : pendingMotos ? <EmptyState title="Sin motos ingresadas" body="No hay motos en Taller pendientes de ficha." /> : <LoadingState label="Cargando motos..." /> : !result ? <LoadingState label="Cargando fichas..." /> : result.content.length ? (
           <AviantoRecordList label="Fichas de trabajo" records={result.content.map((ficha) => {
@@ -379,6 +399,14 @@ export function FichasView({
         )}
         <Pagination page={page} total={pendingIntake ? pendingMotos?.totalPages || 1 : result?.totalPages || 1} onPage={setPage} />
       </AviantoPanel>
+      <WorkshopIntakeRemovalDialog
+        moto={intakeToRemove}
+        saving={intakeRemovalSaving}
+        onClose={() => setIntakeToRemove(null)}
+        onConfirm={() => {
+          if (intakeToRemove) void removeIntakeFromWorkshop(intakeToRemove);
+        }}
+      />
     </AviantoPage>
   );
 }
