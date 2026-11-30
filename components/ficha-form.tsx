@@ -7,6 +7,7 @@ import { api, objectUrl } from "../lib/api";
 import { foreignMoney, integerInput, money, parseIntegerInput, parsePrice, paymentAmount, priceDraft, priceInput, roundMoney } from "../lib/format";
 import { todayInAr } from "../lib/dates";
 import { normalizeSearchText } from "../lib/search";
+import { calculateFichaBudget, calculateUnitDiscount, normalizeDiscountPercentage, percentageFromDiscount } from "../lib/ficha-budget";
 import type {
   FichaRequest,
   FichaResponse,
@@ -26,6 +27,7 @@ type Line = {
   descripcion: string;
   precioUnitario: number;
   descuento: number;
+  descuentoPorcentaje: number;
   monedaOrigen: "ARS" | "USD";
   precioOrigen: number;
   descuentoOrigen: number;
@@ -119,6 +121,7 @@ export function FichaForm({
   const [trabajos, setTrabajos] = useState<Line[]>([]);
   const [expandedObservations, setExpandedObservations] = useState<Set<string>>(() => new Set());
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+  const [discountDrafts, setDiscountDrafts] = useState<Record<string, string>>({});
   const [workQuery, setWorkQuery] = useState("");
   const [workOpen, setWorkOpen] = useState<string | null>(null);
   const [workSuggestions, setWorkSuggestions] = useState<TrabajoCatalogoResponse[]>([]);
@@ -131,6 +134,7 @@ export function FichaForm({
   const [notes, setNotes] = useState("");
   const [iva, setIva] = useState(false);
   const [descuentoGlobal, setDescuentoGlobal] = useState(0);
+  const [globalDiscountDraft, setGlobalDiscountDraft] = useState<string | null>(null);
   const [photos, setPhotos] = useState<PhotoDraft[]>([]);
   const [existing, setExisting] = useState<PhotoResponse[]>([]);
   const [linkedRepuestos, setLinkedRepuestos] = useState<RepuestoResponse[] | null>(() => fichaKey ? null : []);
@@ -203,6 +207,10 @@ export function FichaForm({
           descripcion: trabajo.descripcion,
           precioUnitario: trabajo.precioUnitario,
           descuento: trabajo.descuento,
+          descuentoPorcentaje: trabajo.descuentoPorcentaje ?? percentageFromDiscount(
+            trabajo.monedaOrigen === "USD" ? trabajo.precioOrigen ?? trabajo.precioUnitario : trabajo.precioUnitario,
+            trabajo.monedaOrigen === "USD" ? trabajo.descuentoOrigen ?? trabajo.descuento : trabajo.descuento,
+          ),
           monedaOrigen: trabajo.monedaOrigen ?? "ARS",
           precioOrigen: trabajo.precioOrigen ?? trabajo.precioUnitario,
           descuentoOrigen: trabajo.descuentoOrigen ?? trabajo.descuento,
@@ -238,15 +246,23 @@ export function FichaForm({
   const rateForLine = (line: Line) => line.monedaOrigen === "USD"
     ? line.cotizacionUsd ?? exchangeRates.find((rate) => rate.codigo === line.referenciaCotizacion)?.venta ?? selectedRate?.venta
     : undefined;
+  const discountPercentageForLine = (line: Line) => line.descuentoPorcentaje ?? percentageFromDiscount(
+    line.monedaOrigen === "USD" ? line.precioOrigen : line.precioUnitario,
+    line.monedaOrigen === "USD" ? line.descuentoOrigen : line.descuento,
+  );
   const changeLineCurrency = (key: string, currency: "ARS" | "USD") => {
     const line = trabajos.find((item) => item.key === key);
     if (!line || line.monedaOrigen === currency) return;
+    const percentage = discountPercentageForLine(line);
     if (currency === "USD") {
       if (!selectedRate) return notify("La cotización no está disponible. Reintentá cargarla antes de usar dólares.", "error");
+      const precioOrigen = roundMoney(line.precioUnitario / selectedRate.venta);
+      const discount = calculateUnitDiscount(precioOrigen, percentage, selectedRate.venta);
       updateLine(key, {
         monedaOrigen: "USD",
-        precioOrigen: roundMoney(line.precioUnitario / selectedRate.venta),
-        descuentoOrigen: roundMoney(line.descuento / selectedRate.venta),
+        precioOrigen,
+        ...discount,
+        descuentoPorcentaje: percentage,
         cotizacionUsd: selectedRate.venta,
         referenciaCotizacion: selectedRate.codigo,
         fechaCotizacion: selectedRate.fechaActualizacion,
@@ -256,7 +272,8 @@ export function FichaForm({
     updateLine(key, {
       monedaOrigen: "ARS",
       precioOrigen: line.precioUnitario,
-      descuentoOrigen: line.descuento,
+      ...calculateUnitDiscount(line.precioUnitario, percentage),
+      descuentoPorcentaje: percentage,
       cotizacionUsd: undefined,
       referenciaCotizacion: undefined,
       fechaCotizacion: undefined,
@@ -267,10 +284,30 @@ export function FichaForm({
     if (line.monedaOrigen === "USD") {
       const rate = rateForLine(line);
       if (!rate) return notify("No hay una cotización disponible para calcular pesos.", "error");
-      updateLine(line.key, { precioOrigen: originalPrice, precioUnitario: roundMoney(originalPrice * rate) });
+      updateLine(line.key, {
+        precioOrigen: originalPrice,
+        precioUnitario: roundMoney(originalPrice * rate),
+        ...calculateUnitDiscount(originalPrice, discountPercentageForLine(line), rate),
+      });
       return;
     }
-    updateLine(line.key, { precioOrigen: originalPrice, precioUnitario: originalPrice });
+    updateLine(line.key, {
+      precioOrigen: originalPrice,
+      precioUnitario: originalPrice,
+      ...calculateUnitDiscount(originalPrice, discountPercentageForLine(line)),
+    });
+  };
+  const updateLineDiscountPercentage = (line: Line, value: string) => {
+    const percentage = normalizeDiscountPercentage(value);
+    const originalPrice = line.monedaOrigen === "USD" ? line.precioOrigen : line.precioUnitario;
+    const inferredRate = line.monedaOrigen === "USD" && line.precioOrigen > 0
+      ? line.precioUnitario / line.precioOrigen
+      : 1;
+    const rate = line.monedaOrigen === "USD" ? rateForLine(line) ?? inferredRate : 1;
+    updateLine(line.key, {
+      descuentoPorcentaje: percentage,
+      ...calculateUnitDiscount(originalPrice, percentage, rate),
+    });
   };
   const startWork = async (key: string) => {
     if (fichaKey) {
@@ -284,19 +321,13 @@ export function FichaForm({
     }
     updateLine(key, { realizado: true, estadoTrabajo: "Realizado" });
   };
-  const subtotal = useMemo(
-    () =>
-      roundMoney(trabajos.reduce(
-        (sum, trabajo) => trabajo.estadoTrabajo === "Cancelado" ? sum : sum + Number(trabajo.precioUnitario) - Number(trabajo.descuento),
-        0,
-      )),
-    [trabajos],
-  );
-  const taxableSubtotal = roundMoney(Math.max(0, subtotal - descuentoGlobal));
-  const ivaVal = iva ? roundMoney(taxableSubtotal * 0.21) : 0;
-  const total = roundMoney(taxableSubtotal + ivaVal);
   const repuestosTotal = (linkedRepuestos ?? []).filter((pedido) => pedido.estado !== "Cancelado").reduce((sum, pedido) => sum + pedido.totalVenta, 0);
-  const totalPresupuesto = roundMoney(total + repuestosTotal);
+  const budget = useMemo(
+    () => calculateFichaBudget({ trabajos, descuentoGlobal, iva, totalRepuestos: repuestosTotal }),
+    [trabajos, descuentoGlobal, iva, repuestosTotal],
+  );
+  const { subtotalTrabajos: subtotal, ivaTotal: ivaVal, totalPresupuesto } = budget;
+  const descuentoGlobalExcedeSubtotal = !budget.descuentoGlobalValido;
   const hasDraftContent =
     trabajos.length > 0 ||
     Boolean(notes) ||
@@ -321,6 +352,7 @@ export function FichaForm({
         descripcion: "",
         precioUnitario: 0,
         descuento: 0,
+        descuentoPorcentaje: 0,
         monedaOrigen: "ARS",
         precioOrigen: 0,
         descuentoOrigen: 0,
@@ -349,7 +381,7 @@ export function FichaForm({
       setWorkOpen(null);
       return;
     }
-    updateLine(key, { descripcion: trabajo.descripcion, precioUnitario: Number(trabajo.precioBase), descuento: 0, monedaOrigen: "ARS", precioOrigen: Number(trabajo.precioBase), descuentoOrigen: 0, cotizacionUsd: undefined, referenciaCotizacion: undefined, fechaCotizacion: undefined, catalogo: true });
+    updateLine(key, { descripcion: trabajo.descripcion, precioUnitario: Number(trabajo.precioBase), descuento: 0, descuentoPorcentaje: 0, monedaOrigen: "ARS", precioOrigen: Number(trabajo.precioBase), descuentoOrigen: 0, cotizacionUsd: undefined, referenciaCotizacion: undefined, fechaCotizacion: undefined, catalogo: true });
     setWorkOpen(null);
   };
   const attachPhotos = async (files: File[]) => {
@@ -390,6 +422,8 @@ export function FichaForm({
         `La ficha ya está en "${loadedEstado}" y no puede editarse desde el formulario.`,
         "error",
       );
+    if (!budget.descuentoGlobalValido)
+      return notify("El descuento global no puede superar el subtotal de trabajos activos.", "error");
     setSaving(true);
     try {
       const request: FichaRequest = {
@@ -407,6 +441,7 @@ export function FichaForm({
           descripcion: trabajo.descripcion.trim(),
           precioUnitario: trabajo.precioUnitario,
           descuento: trabajo.descuento,
+          descuentoPorcentaje: trabajo.descuentoPorcentaje,
           monedaOrigen: trabajo.monedaOrigen,
           precioOrigen: trabajo.monedaOrigen === "USD" ? trabajo.precioOrigen : trabajo.precioUnitario,
           descuentoOrigen: trabajo.monedaOrigen === "USD" ? trabajo.descuentoOrigen : trabajo.descuento,
@@ -620,8 +655,93 @@ export function FichaForm({
              </div>
              {can("fichas.editar") && <button className="text-button section-add-button section-add-mobile" type="button" onClick={() => addTrabajo()}><Plus size={17} />Agregar trabajo</button>}
             </section>
+          <section className="form-section ficha-budget-step" aria-labelledby="ficha-budget-title">
+            <header className="ficha-budget-heading">
+              <div>
+                <span className="ficha-budget-kicker">03 · PRESUPUESTO</span>
+                <h2 id="ficha-budget-title" className="form-section-title">Presupuesto</h2>
+                <p>Aplicá descuentos por trabajo y revisá el total actualizado.</p>
+              </div>
+              <span className="ficha-budget-count">{trabajos.filter((trabajo) => trabajo.estadoTrabajo !== "Cancelado").length} trabajos activos</span>
+            </header>
+            <div className="ficha-budget-lines" aria-label="Descuentos unitarios por trabajo">
+              {trabajos.length ? trabajos.map((trabajo) => (
+                <article className="ficha-budget-line" key={trabajo.key}>
+                  <div className="ficha-budget-line-copy">
+                    <h3>{trabajo.descripcion || "Trabajo sin descripción"}{trabajo.estadoTrabajo === "Cancelado" ? " · Cancelado" : ""}</h3>
+                    <span>Precio unitario · {trabajo.monedaOrigen === "USD"
+                      ? `${foreignMoney(trabajo.precioOrigen)} · ${paymentAmount(trabajo.precioUnitario)}`
+                      : paymentAmount(trabajo.precioUnitario)}</span>
+                  </div>
+                  <label className="ficha-budget-discount">
+                    Descuento unitario
+                    <span className="ficha-budget-percentage">
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        inputMode="decimal"
+                        aria-label={`Descuento unitario porcentual para ${trabajo.descripcion || "el trabajo"}`}
+                        aria-describedby={`line-discount-amount-${trabajo.key}`}
+                        value={discountDrafts[trabajo.key] ?? String(trabajo.descuentoPorcentaje)}
+                        disabled={!editable || trabajo.estadoTrabajo === "Cancelado"}
+                        onFocus={() => setDiscountDrafts((all) => ({ ...all, [trabajo.key]: all[trabajo.key] ?? String(trabajo.descuentoPorcentaje) }))}
+                        onChange={(event) => {
+                          setDiscountDrafts((all) => ({ ...all, [trabajo.key]: event.target.value }));
+                          updateLineDiscountPercentage(trabajo, event.target.value);
+                        }}
+                        onBlur={() => setDiscountDrafts((all) => {
+                          const next = { ...all };
+                          delete next[trabajo.key];
+                          return next;
+                        })}
+                      />
+                      <span aria-hidden="true">%</span>
+                    </span>
+                    <small id={`line-discount-amount-${trabajo.key}`}>
+                      {trabajo.descuento > 0 ? `Descuento: −${paymentAmount(trabajo.descuento)}` : "Sin descuento"}
+                    </small>
+                  </label>
+                  <div className="ficha-budget-line-total">
+                    <span>Total del trabajo</span>
+                    <strong>{trabajo.estadoTrabajo === "Cancelado"
+                      ? "—"
+                      : trabajo.precioUnitario > 0
+                        ? paymentAmount(Math.max(0, trabajo.precioUnitario - trabajo.descuento))
+                        : "A definir"}</strong>
+                  </div>
+                </article>
+              )) : <p className="summary-empty">Agregá trabajos para ver el presupuesto.</p>}
+            </div>
+            <section className="ficha-budget-parts" aria-label="Repuestos y accesorios vinculados">
+              <div>
+                <h3>Repuestos y accesorios</h3>
+                <span>Importes vinculados que se suman al total</span>
+              </div>
+              <strong>{paymentAmount(repuestosTotal)}</strong>
+            </section>
+            <label className="iva-toggle ficha-budget-iva">
+              <input
+                type="checkbox"
+                checked={iva}
+                onChange={(event) => setIva(event.target.checked)}
+              />
+              <span><strong>Aplicar IVA</strong><small>21% sobre los trabajos después de los descuentos</small></span>
+            </label>
+            <BudgetBreakdown
+              subtotalTrabajos={subtotal}
+              totalRepuestos={repuestosTotal}
+              descuentoGlobal={descuentoGlobal}
+              baseImponibleTrabajos={budget.baseImponibleTrabajos}
+              iva={ivaVal}
+              totalPresupuesto={totalPresupuesto}
+              descuentoGlobalError={descuentoGlobalExcedeSubtotal ? "El descuento supera el subtotal de trabajos activos." : undefined}
+              descuentoControl={<input className="ficha-budget-global-discount" type="text" inputMode="decimal" aria-label="Descuento global en pesos" aria-invalid={descuentoGlobalExcedeSubtotal} aria-describedby={descuentoGlobalExcedeSubtotal ? "budget-global-discount-error" : undefined} value={globalDiscountDraft ?? priceInput(descuentoGlobal)} onFocus={() => setGlobalDiscountDraft(priceDraft(descuentoGlobal))} onChange={(event) => { const value = event.target.value; const parsed = parsePrice(value); const capped = roundMoney(Math.min(subtotal, Math.max(0, parsed))); setGlobalDiscountDraft(parsed > subtotal ? String(capped) : value); setDescuentoGlobal(capped); }} onBlur={() => setGlobalDiscountDraft(null)} />}
+            />
+          </section>
           <section className="form-section">
-             <h2 className="form-section-title">3. Fotos y observaciones</h2>
+             <h2 className="form-section-title">4. Fotos y observaciones</h2>
             <label>
               Observaciones
               <textarea
@@ -678,7 +798,7 @@ export function FichaForm({
           </section>
         </div>
         <aside className="summary ficha-summary">
-          <h2 className="form-section-title">Presupuesto</h2>
+          <h2 className="form-section-title">Resumen de la ficha</h2>
           <dl className="summary-facts">
             <div><dt>Cliente</dt><dd>{currentVehicle?.propietario ?? "Sin seleccionar"}</dd></div>
             <div><dt>Moto</dt><dd>{currentVehicle ? `${currentVehicle.marca} ${currentVehicle.modelo}` : "Sin seleccionar"}</dd></div>
@@ -704,8 +824,8 @@ export function FichaForm({
             <div className="summary-work-list" aria-label="Trabajos de la ficha">
               {trabajos.length ? trabajos.map((trabajo) => (
                 <div key={trabajo.key} className={`summary-work${workStateClass(trabajo.estadoTrabajo, trabajo.realizado)}${trabajo.estadoTrabajo === "Cancelado" ? " cancelled" : ""}`}>
-                  <div className="summary-work-head"><strong>{trabajo.descripcion || "Trabajo sin descripción"}</strong><strong>{paymentAmount(Math.max(0, trabajo.precioUnitario - trabajo.descuento))}</strong></div>
-                  <div className="summary-work-total"><small>Precio {trabajo.monedaOrigen === "USD" ? `${foreignMoney(trabajo.precioOrigen)} · ${paymentAmount(trabajo.precioUnitario)}` : paymentAmount(trabajo.precioUnitario)}{trabajo.descuento > 0 && ` · Desc. ${paymentAmount(trabajo.descuento)}`}</small><small className="work-state-label">{trabajo.estadoTrabajo === "Realizado" || trabajo.realizado ? "Realizado" : trabajo.estadoTrabajo ?? "Pendiente"}</small></div>
+                  <div className="summary-work-head"><strong>{trabajo.descripcion || "Trabajo sin descripción"}</strong><strong>{trabajo.estadoTrabajo === "Cancelado" ? "—" : paymentAmount(Math.max(0, trabajo.precioUnitario - trabajo.descuento))}</strong></div>
+                  <div className="summary-work-total"><small>Precio {trabajo.monedaOrigen === "USD" ? `${foreignMoney(trabajo.precioOrigen)} · ${paymentAmount(trabajo.precioUnitario)}` : paymentAmount(trabajo.precioUnitario)}{trabajo.descuento > 0 && ` · Desc. ${trabajo.descuentoPorcentaje}% (${paymentAmount(trabajo.descuento)})`}</small><small className="work-state-label">{trabajo.estadoTrabajo === "Realizado" || trabajo.realizado ? "Realizado" : trabajo.estadoTrabajo ?? "Pendiente"}</small></div>
                   {trabajo.observacionTrabajo && <small>{trabajo.observacionTrabajo}</small>}
                 </div>
               )) : <p className="summary-empty">Agregá trabajos para ver su desglose.</p>}
@@ -724,22 +844,7 @@ export function FichaForm({
               </article>
             ))}</div> : <p className="summary-empty">Los pedidos de repuestos aparecerán aquí cuando se vinculen a esta ficha.</p>}
           </section>
-          <label className="iva-toggle">
-            <input
-              type="checkbox"
-              checked={iva}
-              onChange={(event) => setIva(event.target.checked)}
-            />
-            Aplicar IVA 21%
-          </label>
-          <BudgetBreakdown
-            subtotalTrabajos={subtotal}
-            totalRepuestos={repuestosTotal}
-            descuentoGlobal={descuentoGlobal}
-            iva={ivaVal}
-            totalPresupuesto={totalPresupuesto}
-            descuentoControl={<input type="text" inputMode="decimal" value={descuentoGlobal ? priceInput(descuentoGlobal) : ""} onChange={(event) => setDescuentoGlobal(parsePrice(event.target.value))} />}
-          />
+          <div className="ficha-summary-total"><span>Total presupuesto</span><strong>{paymentAmount(totalPresupuesto)}</strong></div>
           <button
             className="button primary large"
             disabled={saving || !editable || !can(fichaKey ? "fichas.editar" : "fichas.crear")}

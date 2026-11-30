@@ -1390,6 +1390,11 @@ td small {
   padding: 7px 9px;
   text-align: right;
 }
+.budget-breakdown-error {
+  margin: -2px 0 3px;
+  color: var(--red);
+  font-size: 12px;
+}
 .budget-total {
   margin-top: 10px;
 }
@@ -1796,6 +1801,7 @@ td small {
   display: grid;
   place-items: center;
   align-self: end;
+  justify-self: end;
   width: 44px;
   height: 44px;
   margin: 0;
@@ -3815,6 +3821,207 @@ td.table-actions {
   font-size: 11px;
   line-height: 1.35;
 }
+.ficha-budget-step {
+  display: grid;
+  gap: 14px;
+}
+.ficha-budget-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.ficha-budget-kicker {
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+.ficha-budget-heading .form-section-title {
+  margin: 3px 0 4px;
+}
+.ficha-budget-heading p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+.ficha-budget-count {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-subtle);
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+}
+.ficha-budget-lines {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+.ficha-budget-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px minmax(120px, auto);
+  align-items: center;
+  gap: 16px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ficha-budget-line-copy {
+  min-width: 0;
+}
+.ficha-budget-line-copy h3 {
+  margin: 0 0 5px;
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.ficha-budget-line-copy > span {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.ficha-budget-discount {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--color-label);
+  font-size: 12px;
+  font-weight: 700;
+}
+.ficha-budget-percentage {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 48px;
+  color: var(--color-text-muted);
+}
+.ficha-budget-percentage input {
+  box-sizing: border-box;
+  width: 76px;
+  height: 38.4px;
+  min-height: 38.4px;
+  padding: 5px 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-field);
+  background: var(--brand-white);
+  color: var(--color-text);
+  font-size: max(1rem, 1em);
+  text-align: right;
+}
+.ficha-budget-percentage input:focus-visible,
+.ficha-budget-global-discount:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.ficha-budget-discount small {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ficha-budget-line-total {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  text-align: right;
+}
+.ficha-budget-line-total > span {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+.ficha-budget-line-total strong {
+  color: var(--navy);
+  white-space: nowrap;
+}
+.ficha-budget-parts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ficha-budget-parts h3 {
+  margin: 0 0 3px;
+  font-size: 14px;
+}
+.ficha-budget-parts > div > span {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.ficha-budget-parts > strong {
+  white-space: nowrap;
+}
+.ficha-budget-step .iva-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.ficha-budget-iva input[type="checkbox"] {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+.ficha-budget-iva > span {
+  display: grid;
+  gap: 2px;
+}
+.ficha-budget-iva small {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.ficha-budget-global-discount {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-field);
+  background: var(--brand-white);
+  color: var(--color-text);
+  font-size: max(1rem, 1em);
+  text-align: right;
+}
+.ficha-budget-step .budget-breakdown {
+  margin-top: 0;
+}
+.ficha-budget-step .budget-breakdown-row {
+  gap: 12px;
+}
+.ficha-budget-step .budget-breakdown-row input {
+  width: 116px;
+  min-height: 48px;
+  padding: 10px 12px;
+}
+.ficha-budget-step .budget-total strong,
+.ficha-summary-total strong {
+  color: var(--navy);
+  font-size: 21px;
+}
+.ficha-summary-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+  color: var(--color-text-muted);
+}
+.ficha-summary-total strong {
+  white-space: nowrap;
+}
 .ficha-summary .iva-toggle {
   display: flex;
   align-items: center;
@@ -3930,6 +4137,31 @@ td.table-actions {
   .order-form .line-item .line-price input,
   .order-form .line-item .line-price select {
     font-size: 16px;
+  }
+  .ficha-budget-line {
+    grid-template-columns: minmax(0, 1fr) minmax(120px, auto);
+    gap: 12px;
+    padding: 14px 0;
+  }
+  .ficha-budget-line-copy {
+    grid-column: 1 / -1;
+  }
+  .ficha-budget-discount {
+    max-width: 180px;
+  }
+  .ficha-budget-percentage input {
+    width: 72px;
+  }
+  .ficha-budget-line-total {
+    align-self: end;
+  }
+  .ficha-budget-step .budget-total {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .ficha-budget-step .budget-total strong,
+  .ficha-summary-total strong {
+    font-size: 20px;
   }
   .work-suggestions-list li {
     align-items: flex-start;

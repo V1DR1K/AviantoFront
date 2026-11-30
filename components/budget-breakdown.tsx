@@ -7,9 +7,11 @@ export function BudgetBreakdown({
   subtotalTrabajos,
   totalRepuestos,
   descuentoGlobal,
+  baseImponibleTrabajos,
   iva,
   totalPresupuesto,
   descuentoControl,
+  descuentoGlobalError,
   montoCobradoPresupuesto,
   saldoPendientePresupuesto,
   showTotal = true,
@@ -18,9 +20,11 @@ export function BudgetBreakdown({
   subtotalTrabajos: number;
   totalRepuestos: number;
   descuentoGlobal: number;
+  baseImponibleTrabajos?: number;
   iva: number;
   totalPresupuesto: number;
   descuentoControl?: ReactNode;
+  descuentoGlobalError?: string;
   montoCobradoPresupuesto?: number;
   saldoPendientePresupuesto?: number;
   showTotal?: boolean;
@@ -33,6 +37,8 @@ export function BudgetBreakdown({
         <div className="budget-breakdown-row"><span>Trabajos y servicios</span><strong>{paymentAmount(subtotalTrabajos)}</strong></div>
         <div className="budget-breakdown-row"><span>Repuestos y accesorios</span><strong>{paymentAmount(totalRepuestos)}</strong></div>
         {descuentoControl ? <label className="budget-breakdown-row budget-discount"><span>Descuento global</span>{descuentoControl}</label> : descuentoGlobal > 0 && <div className="budget-breakdown-row budget-discount"><span>Descuento global</span><strong>-{paymentAmount(descuentoGlobal)}</strong></div>}
+        {descuentoGlobalError && <p className="budget-breakdown-error" id="budget-global-discount-error" role="alert">{descuentoGlobalError}</p>}
+        {baseImponibleTrabajos !== undefined && <div className="budget-breakdown-row budget-tax-base"><span>Base IVA (trabajos)</span><strong>{paymentAmount(baseImponibleTrabajos)}</strong></div>}
         <div className="budget-breakdown-row budget-subtotal"><span>Subtotal</span><strong>{paymentAmount(subtotal)}</strong></div>
         {iva > 0 && <div className="budget-breakdown-row"><span>IVA 21%</span><strong>{paymentAmount(iva)}</strong></div>}
       </div>

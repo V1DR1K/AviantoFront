@@ -163,6 +163,7 @@ export interface FichaTrabajoRequest {
   descripcion: string;
   precioUnitario: number;
   descuento: number;
+  descuentoPorcentaje?: number;
   estadoTrabajo?: TrabajoStatus;
   observacionTrabajo?: string;
   monedaOrigen?: "ARS" | "USD";
@@ -177,6 +178,7 @@ export interface FichaTrabajoResponse {
   descripcion: string;
   precioUnitario: number;
   descuento: number;
+  descuentoPorcentaje?: number;
   subtotal: number;
   estadoTrabajo: TrabajoStatus;
   observacionTrabajo?: string | null;

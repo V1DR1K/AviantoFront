@@ -78,6 +78,7 @@ test("keeps the application entrypoint, production scripts, and responsive opera
   assert.match(fichaForm, /line-observation[\s\S]*?observacionTrabajo/);
   assert.match(fichaForm, /expandedObservations[\s\S]*?(Agregar observación[\s\S]*?Editar observación|Editar observación[\s\S]*?Agregar observación)/);
   assert.match(fichaForm, /className="form-section-heading"[\s\S]*?Agregar trabajo/);
+  assert.match(fichaForm, /03 · PRESUPUESTO[\s\S]*?className="ficha-budget-line"[\s\S]*?type="number"[\s\S]*?4\. Fotos y observaciones/);
   assert.match(intakeView, /<AutocompleteField[\s\S]*?loadOptions=\{loadClientOptions\}[\s\S]*?minChars=\{2\}[\s\S]*?emptyAction=/);
   assert.match(intakeView, /"\/clientes\/autocomplete"/);
   assert.doesNotMatch(intakeView, /api<PageResponse<ClienteResponse>>\("\/clientes"/);
@@ -111,7 +112,7 @@ test("keeps the application entrypoint, production scripts, and responsive opera
   assert.match(views, /<FichaTotalBar label="Total" value=\{paymentAmount\(ficha\.total\)\} \/>/);
   assert.match(views, /<FichaTotalBar label="Total" value=\{paymentAmount\(totalRepuestos\)\} \/>/);
   assert.match(stylesheet, /\.summary-economic-status \{[\s\S]*?border-top: 1px solid var\(--line\);[\s\S]*?border-bottom: 1px solid var\(--line\);/);
-  assert.match(fichaForm, /<h2 className="form-section-title">Presupuesto<\/h2>/);
+  assert.match(fichaForm, /id="ficha-budget-title" className="form-section-title">Presupuesto<\/h2>/);
   assert.match(fichaForm, /const \[priceDrafts, setPriceDrafts\] = useState<Record<string, string>>\(\{\}\);/);
   assert.match(fichaForm, /onFocus=\{\(\) => setPriceDrafts/);
   assert.match(fichaForm, /onBlur=\{\(\) => setPriceDrafts/);
@@ -119,7 +120,7 @@ test("keeps the application entrypoint, production scripts, and responsive opera
   assert.match(fichaForm, /beforeunload/);
   assert.match(fichaForm, /Hay cambios sin guardar en esta ficha/);
   assert.match(views, /<PaymentLedger[\s\S]*?presentation="ficha"/);
-  assert.match(fichaForm, /Trabajos y servicios[\s\S]*?Repuestos y accesorios[\s\S]*?<BudgetBreakdown/);
+  assert.match(fichaForm, /03 · PRESUPUESTO[\s\S]*?aria-label="Descuentos unitarios por trabajo"[\s\S]*?Repuestos y accesorios[\s\S]*?<BudgetBreakdown/);
   assert.match(budgetBreakdown, /Trabajos y servicios[\s\S]*?Repuestos y accesorios[\s\S]*?Subtotal[\s\S]*?IVA 21%[\s\S]*?Total presupuesto/);
   assert.match(stylesheet, /\.budget-breakdown \{[\s\S]*?margin-top: 18px;/);
   assert.match(stylesheet, /\.budget-total \{[\s\S]*?margin-top: 10px;/);
