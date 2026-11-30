@@ -838,6 +838,9 @@
 .ficha-icon-button.is-ghost { background: transparent; border-color: var(--brand-white); color: var(--brand-white); }
 .ficha-icon-button.is-danger { width: 36px; height: 36px; border-color: var(--color-danger); color: var(--color-danger); }
 .ficha-icon-button.is-sm { width: 34px; height: 34px; }
+.action-unavailable { cursor: help; }
+.ficha-icon-button.action-unavailable { opacity: 0.68; }
+.button.action-unavailable { border-style: dashed; }
 
 .ficha-detail-page .ficha-actions { position: static; bottom: auto; }
 .ficha-detail-page .ficha-actions:not(:has(> .button.primary)) { grid-template-columns: minmax(0, 1fr); justify-items: end; }
@@ -937,7 +940,133 @@
 .avianto-page,
 .avianto-detail-page { width: 100%; max-width: none; }
 .avianto-ficha-form { width: 100%; }
+.avianto-ficha-form .section-add-after-list {
+  display: inline-flex;
+  width: auto;
+  min-height: var(--size-touch-target);
+  margin-top: 0;
+}
+.avianto-ficha-form .section-add-row {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  margin-top: var(--space-3);
+}
+@media (max-width: 767px) {
+  .avianto-ficha-form .section-add-after-list { width: 100%; }
+}
 .moto-profile-hero-inner,
 .moto-profile-panel,
 .moto-client-grid { width: 100%; }
 .ficha-profile-current { width: 100%; }
+
+/* Keep the ficha columns and work controls inside the width each one actually receives. */
+.avianto-ficha-form .ficha-form-layout > .form-stack,
+.avianto-ficha-form .ficha-form-layout > .ficha-summary {
+  min-inline-size: 0;
+}
+
+.avianto-ficha-form .ficha-moto-fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, auto);
+  row-gap: 8px;
+  column-gap: 12px;
+  align-items: stretch;
+}
+
+.avianto-ficha-form .ficha-moto-field {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: min-content minmax(2.75rem, auto) minmax(44px, auto);
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+@supports (grid-template-rows: subgrid) {
+  .avianto-ficha-form .ficha-moto-field {
+    grid-template-rows: subgrid;
+  }
+}
+
+.avianto-ficha-form .ficha-moto-field > label {
+  display: block;
+  margin: 0;
+}
+
+.avianto-ficha-form .ficha-moto-field > small {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.avianto-ficha-form .ficha-moto-field-spacer {
+  display: block;
+  min-block-size: 2.75rem;
+}
+
+.avianto-ficha-form .line-items {
+  container: ficha-work-list / inline-size;
+  min-inline-size: 0;
+}
+
+@container ficha-work-list (max-width: 840px) {
+  .avianto-ficha-form .line-item {
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
+    grid-template-areas:
+      "description description delete"
+      "price price price"
+      ". total status"
+      "observation observation observation";
+  }
+
+  .avianto-ficha-form .line-item .line-total {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .avianto-ficha-form .line-item .line-check {
+    align-self: center;
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+  }
+}
+
+@container ficha-work-list (max-width: 560px) {
+  .avianto-ficha-form .line-item {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "description delete"
+      "price price"
+      "total total"
+      "status status"
+      "observation observation";
+  }
+}
+
+@media (max-width: 1199px) {
+  .avianto-ficha-form .ficha-moto-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .avianto-ficha-form .ficha-moto-fields {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    row-gap: 14px;
+  }
+
+  .avianto-ficha-form .ficha-moto-field {
+    grid-row: auto;
+    grid-template-rows: auto auto auto;
+  }
+
+  .avianto-ficha-form .ficha-moto-field-spacer {
+    display: none;
+  }
+}

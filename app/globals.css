@@ -1827,9 +1827,6 @@ td small {
   background: var(--color-surface-subtle);
   border-color: var(--color-border-strong);
 }
-.section-add-mobile {
-  display: none;
-}
 .summary-linked-order-action {
   width: 100%;
   margin-top: 10px;
@@ -3722,13 +3719,6 @@ td.table-actions {
   .section-add-button {
     width: 100%;
     justify-content: center;
-  }
-  .section-add-desktop {
-    display: none;
-  }
-  .section-add-mobile {
-    display: inline-flex;
-    margin-top: 12px;
   }
   .order-form .line-item {
     grid-template-columns: minmax(0, 1fr) 70px;

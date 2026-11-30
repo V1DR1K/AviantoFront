@@ -973,17 +973,6 @@ html {
     flex-direction: column;
   }
 
-  .section-add-desktop {
-    display: none;
-  }
-
-  .section-add-mobile {
-    display: inline-flex;
-    width: 100%;
-    min-height: 44px;
-    justify-content: center;
-  }
-
   .order-form .line-item {
     grid-template-columns: minmax(0, 1fr) 70px;
     grid-template-areas:

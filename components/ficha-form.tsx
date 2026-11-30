@@ -17,7 +17,7 @@ import type {
   ExchangeRateResponse,
   TrabajoCatalogoResponse,
 } from "../lib/types";
-import { ConfirmModal, StatusBadge, type Notify } from "./ui";
+import { ActionNoticeDialog, ConfirmModal, StatusBadge, type ActionNotice, type Notify } from "./ui";
 import { BudgetBreakdown } from "./budget-breakdown";
 import { AviantoPageHeader, StickyActionBar } from "./avianto-layout";
 
@@ -108,6 +108,8 @@ export function FichaForm({
 }) {
   const can = usePermission();
   const editing = Boolean(fichaKey);
+  const formPermission = fichaKey ? "fichas.editar" : "fichas.crear";
+  const hasFormPermission = can(formPermission);
   const [persistedFichaId, setPersistedFichaId] = useState<string | null>(fichaKey ?? null);
   const [baseline, setBaseline] = useState<string | null>(null);
   const [loadedEstado, setLoadedEstado] = useState<string | null>(null);
@@ -139,6 +141,7 @@ export function FichaForm({
   const [existing, setExisting] = useState<PhotoResponse[]>([]);
   const [linkedRepuestos, setLinkedRepuestos] = useState<RepuestoResponse[] | null>(() => fichaKey ? null : []);
   const [saving, setSaving] = useState(false);
+  const [actionNotice, setActionNotice] = useState<ActionNotice | null>(null);
   const [closeConfirmation, setCloseConfirmation] = useState(false);
   const [startWorkConfirmation, setStartWorkConfirmation] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -409,7 +412,24 @@ export function FichaForm({
     photoUrls.current.delete(url);
     setPhotos((all) => all.filter((photo) => photo.url !== url));
   };
+  const formActionNotice = (action: string): ActionNotice | null => {
+    if (!editing) return null;
+    if (!loadedEstado) return { title: action, reason: "La ficha todavía se está cargando.", nextStep: "Esperá a que termine la carga y volvé a intentar." };
+    if (!withinEditWindow) return { title: action, reason: "Venció el plazo de 7 días para editar esta ficha.", nextStep: "Cerrá el formulario para volver a la ficha en modo consulta. El sistema no permite extender este plazo desde acá." };
+    if (loadedEstado !== "Pendiente" && loadedEstado !== "En proceso") return { title: action, reason: `La ficha está ${loadedEstado}. Solo se pueden modificar fichas Pendientes o En proceso.`, nextStep: "Cerrá el formulario y consultá el detalle para ver las acciones disponibles en este estado." };
+    return null;
+  };
+  const tryFormAction = (action: string, run: () => void) => {
+    const notice = formActionNotice(action);
+    if (notice) setActionNotice(notice);
+    else run();
+  };
   const save = async () => {
+    const blocked = formActionNotice("Guardar cambios");
+    if (blocked) {
+      setActionNotice(blocked);
+      return;
+    }
     if (!clientId || !vehicleId)
       return notify("Seleccioná un cliente y una moto.", "error");
     if (!trabajos.length)
@@ -417,11 +437,6 @@ export function FichaForm({
     const validWork = trabajos.filter((trabajo) => trabajo.descripcion.trim());
     if (!validWork.length)
       return notify("Cada trabajo necesita una descripción.", "error");
-    if (!editable)
-      return notify(
-        `La ficha ya está en "${loadedEstado}" y no puede editarse desde el formulario.`,
-        "error",
-      );
     if (!budget.descuentoGlobalValido)
       return notify("El descuento global no puede superar el subtotal de trabajos activos.", "error");
     setSaving(true);
@@ -530,15 +545,26 @@ export function FichaForm({
                </dl>
              </div>}
              <div className="ficha-moto-fields">
-               <label>Fecha ingreso<input type="date" value={fechaIngreso} onChange={(event) => setFechaIngreso(event.target.value)} /></label>
-               <label>Entrega estimada<input type="date" value={fechaEntregaEstimada} onChange={(event) => setFechaEntregaEstimada(event.target.value)} /></label>
-               <label>Kilometraje ingreso<input type="text" inputMode="numeric" value={integerInput(kilometrajeIngreso)} onChange={(event) => setKilometrajeIngreso(event.target.value)} placeholder="KM al ingresar" aria-describedby="kilometraje-ingreso-help" /><small id="kilometraje-ingreso-help">Debe ser igual o mayor al kilometraje actual registrado.</small></label>
+               <div className="ficha-moto-field">
+                 <label htmlFor="ficha-fecha-ingreso">Fecha ingreso</label>
+                 <span className="ficha-moto-field-spacer" aria-hidden="true" />
+                 <input id="ficha-fecha-ingreso" type="date" value={fechaIngreso} disabled={!editable || !hasFormPermission} onChange={(event) => setFechaIngreso(event.target.value)} />
+               </div>
+               <div className="ficha-moto-field">
+                 <label htmlFor="ficha-entrega-estimada">Entrega estimada</label>
+                 <span className="ficha-moto-field-spacer" aria-hidden="true" />
+                 <input id="ficha-entrega-estimada" type="date" value={fechaEntregaEstimada} disabled={!editable || !hasFormPermission} onChange={(event) => setFechaEntregaEstimada(event.target.value)} />
+               </div>
+               <div className="ficha-moto-field">
+                 <label htmlFor="ficha-kilometraje-ingreso">Kilometraje ingreso</label>
+                 <small id="kilometraje-ingreso-help">Debe ser igual o mayor al kilometraje actual registrado.</small>
+                 <input id="ficha-kilometraje-ingreso" type="text" inputMode="numeric" value={integerInput(kilometrajeIngreso)} disabled={!editable || !hasFormPermission} onChange={(event) => setKilometrajeIngreso(event.target.value)} placeholder="KM al ingresar" aria-describedby="kilometraje-ingreso-help" />
+               </div>
              </div>
             </section>
            <section className="form-section">
              <div className="form-section-heading">
                <h2 className="form-section-title">2. Trabajos a realizar</h2>
-                {can("fichas.editar") && <button className="text-button section-add-button section-add-desktop" type="button" onClick={() => addTrabajo()}><Plus size={17} />Agregar trabajo</button>}
               </div>
               <div className="line-items">
               {trabajos.map((trabajo) => (
@@ -551,6 +577,7 @@ export function FichaForm({
                         ref={(element) => { workInputRefs.current[trabajo.key] = element; }}
                         value={trabajo.descripcion}
                         readOnly={trabajo.catalogo}
+                        disabled={!editable || !hasFormPermission}
                         onFocus={() => { if (trabajo.catalogo) return; setWorkOpen(trabajo.key); setWorkQuery(trabajo.descripcion); workSearchController.current?.abort(); const controller = new AbortController(); workSearchController.current = controller; void api<TrabajoCatalogoResponse[]>("/configuracion/trabajos/autocomplete", { signal: controller.signal }, { q: trabajo.descripcion }).then(setWorkSuggestions).catch(() => { if (!controller.signal.aborted) setWorkSuggestions([]); }); }}
                         onBlur={() => window.setTimeout(() => setWorkOpen((key) => key === trabajo.key ? null : key), 120)}
                         onChange={(event) => {
@@ -605,13 +632,21 @@ export function FichaForm({
                          : "A definir"}
                      </strong>
                    </div>
-                    <label className="line-check work-state-check">
+                    {hasFormPermission ? <label className={`line-check work-state-check${editable ? "" : " action-unavailable"}`}>
                     <input
                       className="work-state-input"
                       type="checkbox"
                       checked={trabajo.estadoTrabajo === "Realizado" || trabajo.realizado}
-                     disabled={trabajo.estadoTrabajo === "Cancelado"}
                        onChange={(event) => {
+                           if (trabajo.estadoTrabajo === "Cancelado") {
+                             setActionNotice({ title: "Cambiar estado del trabajo", reason: "Este trabajo está Cancelado y no se puede reactivar desde el formulario.", nextStep: "Conservá el motivo en el historial; si se necesita otra tarea, agregala como un trabajo nuevo." });
+                             return;
+                           }
+                           const blocked = formActionNotice("Cambiar estado del trabajo");
+                           if (blocked) {
+                             setActionNotice(blocked);
+                             return;
+                           }
                            if (event.target.checked && loadedEstado === "Pendiente") {
                            setStartWorkConfirmation(trabajo.key);
                            return;
@@ -621,13 +656,13 @@ export function FichaForm({
                       />
                     <span className="work-state-box" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
                     Realizado
-                   </label>
+                   </label> : <span className="line-check work-state-check" aria-label={trabajo.estadoTrabajo === "Realizado" || trabajo.realizado ? "Trabajo realizado" : "Trabajo pendiente"}><span className="work-state-box" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>Realizado</span>}
                     <div className={`line-observation${expandedObservations.has(trabajo.key) ? " is-expanded" : ""}`}>
                       <div className="line-observation-head">
                         <span>Observación del trabajo</span>
-                        <button type="button" className="line-observation-toggle" aria-expanded={expandedObservations.has(trabajo.key)} aria-controls={`work-observation-${trabajo.key}`} onClick={() => toggleObservation(trabajo.key)}>
+                    {hasFormPermission && <button type="button" className={`line-observation-toggle${editable ? "" : " action-unavailable"}`} aria-expanded={expandedObservations.has(trabajo.key)} aria-controls={`work-observation-${trabajo.key}`} onClick={() => tryFormAction("Editar observación", () => toggleObservation(trabajo.key))}>
                           {expandedObservations.has(trabajo.key) ? "Contraer" : trabajo.observacionTrabajo?.trim() ? "Editar observación" : "Agregar observación"}
-                        </button>
+                        </button>}
                       </div>
                       {expandedObservations.has(trabajo.key) ? <textarea
                         id={`work-observation-${trabajo.key}`}
@@ -635,25 +670,22 @@ export function FichaForm({
                         value={trabajo.observacionTrabajo ?? ""}
                         onChange={(event) => updateLine(trabajo.key, { observacionTrabajo: event.target.value })}
                         placeholder="Ej.: revisar transmisión antes de entregar"
+                        disabled={!editable || !hasFormPermission}
                       /> : trabajo.observacionTrabajo?.trim() ? <p className="line-observation-preview">{trabajo.observacionTrabajo}</p> : null}
                     </div>
-                   <button
+                   {hasFormPermission && <button
                      type="button"
                      className="line-delete"
-                     aria-label="Eliminar trabajo" disabled={!can("fichas.editar")}
+                     aria-label="Eliminar trabajo"
                      title="Eliminar trabajo"
-                    onClick={() =>
-                      setTrabajos((all) =>
-                        all.filter((line) => line.key !== trabajo.key),
-                      )
-                    }
+                    onClick={() => tryFormAction("Eliminar trabajo", () => setTrabajos((all) => all.filter((line) => line.key !== trabajo.key)))}
                   >
                     <X size={18} />
-                  </button>
+                  </button>}
                 </div>
                ))}
              </div>
-             {can("fichas.editar") && <button className="text-button section-add-button section-add-mobile" type="button" onClick={() => addTrabajo()}><Plus size={17} />Agregar trabajo</button>}
+             {hasFormPermission && <div className="section-add-row"><button className={`text-button section-add-button section-add-after-list${editable ? "" : " action-unavailable"}`} type="button" onClick={() => tryFormAction("Agregar trabajo", () => addTrabajo())}><Plus size={17} />Agregar trabajo</button></div>}
             </section>
           <section className="form-section ficha-budget-step" aria-labelledby="ficha-budget-title">
             <header className="ficha-budget-heading">
@@ -725,6 +757,7 @@ export function FichaForm({
               <input
                 type="checkbox"
                 checked={iva}
+                disabled={!editable || !hasFormPermission}
                 onChange={(event) => setIva(event.target.checked)}
               />
               <span><strong>Aplicar IVA</strong><small>21% sobre los trabajos después de los descuentos</small></span>
@@ -737,7 +770,7 @@ export function FichaForm({
               iva={ivaVal}
               totalPresupuesto={totalPresupuesto}
               descuentoGlobalError={descuentoGlobalExcedeSubtotal ? "El descuento supera el subtotal de trabajos activos." : undefined}
-              descuentoControl={<input className="ficha-budget-global-discount" type="text" inputMode="decimal" aria-label="Descuento global en pesos" aria-invalid={descuentoGlobalExcedeSubtotal} aria-describedby={descuentoGlobalExcedeSubtotal ? "budget-global-discount-error" : undefined} value={globalDiscountDraft ?? priceInput(descuentoGlobal)} onFocus={() => setGlobalDiscountDraft(priceDraft(descuentoGlobal))} onChange={(event) => { const value = event.target.value; const parsed = parsePrice(value); const capped = roundMoney(Math.min(subtotal, Math.max(0, parsed))); setGlobalDiscountDraft(parsed > subtotal ? String(capped) : value); setDescuentoGlobal(capped); }} onBlur={() => setGlobalDiscountDraft(null)} />}
+              descuentoControl={<input className="ficha-budget-global-discount" type="text" inputMode="decimal" aria-label="Descuento global en pesos" aria-invalid={descuentoGlobalExcedeSubtotal} aria-describedby={descuentoGlobalExcedeSubtotal ? "budget-global-discount-error" : undefined} value={globalDiscountDraft ?? priceInput(descuentoGlobal)} disabled={!editable || !hasFormPermission} onFocus={() => setGlobalDiscountDraft(priceDraft(descuentoGlobal))} onChange={(event) => { const value = event.target.value; const parsed = parsePrice(value); const capped = roundMoney(Math.min(subtotal, Math.max(0, parsed))); setGlobalDiscountDraft(parsed > subtotal ? String(capped) : value); setDescuentoGlobal(capped); }} onBlur={() => setGlobalDiscountDraft(null)} />}
             />
           </section>
           <section className="form-section">
@@ -746,6 +779,7 @@ export function FichaForm({
               Observaciones
               <textarea
                 value={notes}
+                disabled={!editable || !hasFormPermission}
                 onChange={(event) => setNotes(event.target.value)}
                 placeholder="Describí la falla o los detalles detectados."
               />
@@ -760,15 +794,16 @@ export function FichaForm({
                 void attachPhotos(Array.from(event.target.files ?? []))
               }
             />
-            <button
-              className="photo-button"
+            {hasFormPermission && <button
+              className={`photo-button${editable ? "" : " action-unavailable"}`}
               type="button"
-              onClick={() => photoInput.current?.click()}
+              onClick={() => tryFormAction(editing ? "Agregar fotos" : "Adjuntar fotos", () => photoInput.current?.click())}
+              aria-disabled={!editable}
             >
               <Camera size={19} />
               {editing ? "Agregar más fotos" : "Adjuntar fotos"}
               <small>Se convierten a WebP antes de guardar.</small>
-            </button>
+            </button>}
             {existing.length > 0 && (
               <div className="photo-previews existing">
                 {existing.map((photo) => (
@@ -784,13 +819,13 @@ export function FichaForm({
                       src={photo.url}
                       alt="Vista previa de la foto adjunta"
                     />
-                    <button
+                    {hasFormPermission && <button
                       type="button"
-                      onClick={() => removePhoto(photo.url)}
+                      onClick={() => tryFormAction("Quitar foto", () => removePhoto(photo.url))}
                       aria-label="Quitar foto"
                     >
                       <X size={16} />
-                    </button>
+                    </button>}
                   </figure>
                 ))}
               </div>
@@ -845,9 +880,9 @@ export function FichaForm({
             ))}</div> : <p className="summary-empty">Los pedidos de repuestos aparecerán aquí cuando se vinculen a esta ficha.</p>}
           </section>
           <div className="ficha-summary-total"><span>Total presupuesto</span><strong>{paymentAmount(totalPresupuesto)}</strong></div>
-          <button
-            className="button primary large"
-            disabled={saving || !editable || !can(fichaKey ? "fichas.editar" : "fichas.crear")}
+          {hasFormPermission && <button
+            className={`button primary large${editable ? "" : " action-unavailable"}`}
+            disabled={saving}
             onClick={() => void save()}
           >
             <Save size={19} />
@@ -856,12 +891,12 @@ export function FichaForm({
               : editing
                 ? "Guardar cambios"
                 : "Guardar ficha"}
-          </button>
+          </button>}
         </aside>
       </div>
       <StickyActionBar className="ficha-mobile-actions">
         <button type="button" className="button secondary" onClick={() => isDirty ? setCloseConfirmation(true) : onClose()}><X size={18} />Cancelar</button>
-        <button type="button" className="button primary" disabled={saving || !editable || !can(fichaKey ? "fichas.editar" : "fichas.crear")} onClick={() => void save()}><Save size={18} />{saving ? "Guardando..." : editing ? "Guardar cambios" : "Guardar ficha"}</button>
+        {hasFormPermission && <button type="button" className={`button primary${editable ? "" : " action-unavailable"}`} disabled={saving} onClick={() => void save()}><Save size={18} />{saving ? "Guardando..." : editing ? "Guardar cambios" : "Guardar ficha"}</button>}
       </StickyActionBar>
       <ConfirmModal
         open={duplicateWork !== null}
@@ -876,6 +911,7 @@ export function FichaForm({
           setDuplicateWork(null);
         }}
       />
+      <ActionNoticeDialog notice={actionNotice} onClose={() => setActionNotice(null)} />
       <ConfirmModal
         open={closeConfirmation}
         title="¿Cerrar ficha?"

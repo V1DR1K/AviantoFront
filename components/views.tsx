@@ -30,7 +30,7 @@ import type {
   VentaResponse,
   TrabajoStatus,
 } from "../lib/types";
-import { ConfirmModal, Dialog, EmptyState, FilterBar, LoadingState, Pagination, SearchBox, SelectField, StatusBadge, type Notify } from "./ui";
+import { ActionNoticeDialog, ConfirmModal, Dialog, EmptyState, FilterBar, LoadingState, Pagination, SearchBox, SelectField, StatusBadge, type ActionNotice, type Notify } from "./ui";
 import { BudgetBreakdown } from "./budget-breakdown";
 import { PaymentLedger } from "./payment-ledger";
 import { MetricCard, StatusRail, VehicleCard, VehicleField } from "./avianto-mobile";
@@ -277,6 +277,7 @@ export function FichasView({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [page, setPage] = useState(1);
+  const [actionNotice, setActionNotice] = useState<ActionNotice | null>(null);
   const [intakeToRemove, setIntakeToRemove] = useState<MotovehiculoResponse | null>(null);
   const [intakeRemovalSaving, setIntakeRemovalSaving] = useState(false);
   const pendingIntake = status === "Ingresada Taller";
@@ -381,6 +382,11 @@ export function FichasView({
           <AviantoRecordList label="Fichas de trabajo" records={result.content.map((ficha) => {
             const editable = ficha.estado === "Pendiente" || ficha.estado === "En proceso";
             const withinEditWindow = Date.parse(ficha.fechaCierre) > Date.now();
+            const editUnavailableReason = !editable
+              ? `La ficha está ${ficha.estado}. Solo se puede editar cuando está Pendiente o En proceso.`
+              : !withinEditWindow
+                ? `Venció el plazo de edición de 7 días${ficha.fechaCierre ? ` el ${new Date(ficha.fechaCierre).toLocaleString("es-AR")}` : ""}. La baja lógica requiere un permiso independiente y no vence con este plazo.`
+                : null;
             return { id: ficha.id, title: ficha.numero, label: "Ficha", fields: [
               { label: "Moto", value: <>{ficha.moto}<small>{ficha.patente}</small></>, wide: true },
               { label: "Cliente", value: ficha.cliente, wide: true },
@@ -390,9 +396,10 @@ export function FichasView({
               { label: "Total", value: paymentAmount(ficha.total) },
             ], actions: <>
               <button type="button" className="text-button" onClick={() => onSelect(ficha)} aria-label={`Ver ficha ${ficha.numero}`}><Eye size={17} />Abrir ficha</button>
-              {editable && withinEditWindow && can("fichas.editar") && <button type="button" className="text-button secondary" onClick={() => onEdit(ficha)} aria-label={`Editar ficha ${ficha.numero}`}><Edit3 size={17} />Editar</button>}
+              {can("fichas.editar") && <button type="button" className={`text-button secondary${editUnavailableReason ? " action-unavailable" : ""}`} onClick={() => editUnavailableReason
+                ? setActionNotice({ title: "Editar ficha", reason: editUnavailableReason, nextStep: "Abrí la ficha para consultar el estado y las acciones que siguen disponibles.", actionLabel: "Abrir ficha", onAction: () => onSelect(ficha) })
+                : onEdit(ficha)} aria-label={`Editar ficha ${ficha.numero}`}><Edit3 size={17} />Editar</button>}
               {can("fichas.eliminar") && <button type="button" className="text-button danger-action" onClick={() => onDelete(ficha)} aria-label={`Eliminar ficha ${ficha.numero}`}><Trash2 size={17} />Eliminar</button>}
-              {editable && !withinEditWindow && <span className="muted" title="Venció el plazo de 7 días">Plazo de edición vencido</span>}
             </> };
           })} />
         ) : (
@@ -408,6 +415,7 @@ export function FichasView({
           if (intakeToRemove) void removeIntakeFromWorkshop(intakeToRemove);
         }}
       />
+      <ActionNoticeDialog notice={actionNotice} onClose={() => setActionNotice(null)} />
     </AviantoPage>
   );
 }
@@ -416,6 +424,8 @@ function ItemRow({
   item,
   onState,
   onDelete,
+  onBlockedStateChange,
+  onBlockedDelete,
   locked,
   canDelete,
   onStartWork,
@@ -423,19 +433,22 @@ function ItemRow({
   item: FichaTrabajoResponse;
   onState: (estado: TrabajoStatus) => void;
   onDelete: () => void;
+  onBlockedStateChange: () => void;
+  onBlockedDelete: () => void;
   locked: boolean;
   canDelete: boolean;
   onStartWork: () => void;
 }) {
   const can = usePermission();
+  const stateBlocked = locked || item.estadoTrabajo === "Cancelado";
   return (
-    <div className={`line-item detail-work-item${workStateClass(item.estadoTrabajo)}${!locked ? " can-mark" : ""}${canDelete ? " can-delete" : ""}${item.estadoTrabajo === "Cancelado" ? " muted" : ""}`} role="row">
+    <div className={`line-item detail-work-item${workStateClass(item.estadoTrabajo)} can-mark can-delete${item.estadoTrabajo === "Cancelado" ? " muted" : ""}`} role="row">
       <div className="detail-work-check" role="cell">
-        {!locked && (
+        {!stateBlocked ? (
           <label className="revision-check detail-line-check">
-            <input type="checkbox" aria-label={`Marcar ${item.descripcion} como realizado`} checked={item.estadoTrabajo === "Realizado"} disabled={item.estadoTrabajo === "Cancelado"} onChange={(event) => event.target.checked ? onStartWork() : onState("Pendiente")} />
+            <input type="checkbox" aria-label={`Marcar ${item.descripcion} como realizado`} checked={item.estadoTrabajo === "Realizado"} onChange={(event) => event.target.checked ? onStartWork() : onState("Pendiente")} />
           </label>
-        )}
+        ) : <button type="button" className="ficha-icon-button detail-line-check action-unavailable" aria-label={`Cambiar estado del trabajo ${item.descripcion}`} title="Consultar por qué no se puede cambiar" onClick={onBlockedStateChange}><span className={`work-state-box${item.estadoTrabajo === "Realizado" ? " is-checked" : ""}`} aria-hidden="true">{item.estadoTrabajo === "Realizado" && <Check size={14} strokeWidth={3} />}</span></button>}
       </div>
       <div className="detail-work-copy" role="cell"><div className="detail-work-title"><strong>{item.descripcion}</strong>{item.observacionTrabajo?.trim() && <span className="work-observation-indicator" role="img" aria-label="Tiene observaciones" title="Tiene observaciones" />}</div>{item.observacionTrabajo && <p className="work-observation">{item.observacionTrabajo}</p>}</div>
       <div className="detail-work-meta" role="cell">
@@ -443,7 +456,7 @@ function ItemRow({
         <span className="detail-work-price">{item.monedaOrigen === "USD" ? `${foreignMoney(Number(item.precioOrigen ?? 0))} → ${paymentAmount(Number(item.precioUnitario))}` : paymentAmount(Number(item.precioUnitario))}{item.descuento > 0 && ` · desc. ${paymentAmount(Number(item.descuento))}`}</span>
         {item.monedaOrigen === "USD" && item.cotizacionUsd != null && <small className="detail-work-exchange">Venta {item.referenciaCotizacion ?? "USD"} · {paymentAmount(Number(item.cotizacionUsd))} por USD</small>}
       </div>
-      <div className="detail-work-actions" role="cell">{canDelete && (can("fichas.editar") ? <button type="button" className="ficha-icon-button is-danger" onClick={onDelete} aria-label={`Eliminar trabajo ${item.descripcion}`} title="Eliminar trabajo"><Trash2 size={17} aria-hidden="true" /></button> : null)}</div>
+      <div className="detail-work-actions" role="cell">{can("fichas.editar") && <button type="button" className={`ficha-icon-button is-danger${canDelete ? "" : " action-unavailable"}`} onClick={canDelete ? onDelete : onBlockedDelete} aria-label={`Eliminar trabajo ${item.descripcion}`} title={canDelete ? "Eliminar trabajo" : "Consultar por qué no se puede eliminar"}><Trash2 size={17} aria-hidden="true" /></button>}</div>
     </div>
   );
 }
@@ -524,6 +537,8 @@ export function FichaDetail({
   const [clientInfoRefresh, setClientInfoRefresh] = useState(0);
   const [clientDialogOpen, setClientDialogOpen] = useState(false);
   const [bulkWorkSaving, setBulkWorkSaving] = useState(false);
+  const [actionNotice, setActionNotice] = useState<ActionNotice | null>(null);
+  const [revisionRetry, setRevisionRetry] = useState(0);
   const canCompleteClientData = can("clientes.completar_datos");
   const load = async () => {
     try {
@@ -549,11 +564,17 @@ export function FichaDetail({
     return () => { active = false; };
   }, [fichaKey, notify]);
   useEffect(() => {
-    if (ficha?.estado === "En revisión")
-      void api<RevisionResponse>(`/fichas/${fichaKey}/revision/preparar`, { method: "POST" })
-        .then(setRevision)
-        .catch(() => undefined);
-  }, [ficha?.estado, fichaKey]);
+    if (ficha?.estado !== "En revisión") {
+      setRevision(null);
+      return;
+    }
+    let active = true;
+    setRevision(null);
+    void api<RevisionResponse>(`/fichas/${fichaKey}/revision/preparar`, { method: "POST" })
+      .then((next) => { if (active) setRevision(next); })
+      .catch(() => { if (active) setRevision(null); });
+    return () => { active = false; };
+  }, [ficha?.estado, fichaKey, revisionRetry]);
   useEffect(() => {
     if (!ficha?.clienteId || !canCompleteClientData) return;
     const controller = new AbortController();
@@ -568,8 +589,12 @@ export function FichaDetail({
   const pendingControls = revision?.controles.filter((control) => control.obligatorio && control.estado === "Pendiente") ?? [];
   const openDelivery = () => {
     if (!ficha) return;
-    if (!revision || pendingControls.length) {
-      notify("Completá los controles obligatorios antes de aprobar la revisión.", "warning");
+    if (!revision) {
+      setActionNotice({ title: "Aprobar revisión", reason: "Todavía no se pudo cargar la lista de controles de revisión.", nextStep: "Volvé a intentar cargar los controles; si el problema sigue, recargá la ficha.", actionLabel: "Reintentar carga", onAction: () => setRevisionRetry((value) => value + 1) });
+      return;
+    }
+    if (pendingControls.length) {
+      setActionNotice({ title: "Aprobar revisión", reason: `Quedan ${pendingControls.length} controles obligatorios pendientes.`, nextStep: "Completá los controles marcándolos como revisados y después volvé a aprobar la revisión." });
       return;
     }
     void api<ServiceResponse[]>(`/motovehiculos/${ficha.motoId}/services`).then((services) => {
@@ -714,6 +739,11 @@ export function FichaDetail({
   };
   const current = ficha.estado;
   const withinEditWindow = Date.parse(ficha.fechaCierre) > Date.now();
+  const editBlockReason = current !== "Pendiente" && current !== "En proceso"
+    ? `La ficha está ${current}. Solo se puede editar cuando está Pendiente o En proceso.`
+    : !withinEditWindow
+      ? `Venció el plazo de 7 días para editar esta ficha${ficha.fechaCierre ? ` el ${new Date(ficha.fechaCierre).toLocaleString("es-AR")}` : ""}.`
+      : null;
   const vehicle = splitVehicleName(ficha.moto);
   const subtotalTrabajos = ficha.trabajos.filter((item) => item.estadoTrabajo !== "Cancelado").reduce((sum, item) => sum + item.subtotal, 0);
   const subtotalDespuesDescuento = Math.max(0, subtotalTrabajos - ficha.descuentoGlobal);
@@ -761,7 +791,9 @@ export function FichaDetail({
    if (current === "Pendiente")
      pushAction({ key: "iniciar", label: "Comenzar trabajo", className: "primary", onClick: () => void update(`/fichas/${ficha.id}/estado`, { estado: "En proceso" }, "estado-en-proceso", "Ficha marcada en proceso.") });
    else if (current === "En proceso")
-     pushAction({ key: "revision", label: "Enviar a revisión", className: "primary", onClick: () => trabajosPendientes ? notify("Completá todos los trabajos pendientes antes de enviar la ficha a revisión.", "warning") : void update(`/fichas/${ficha.id}/estado`, { estado: "En revisión" }, "estado-revision", "Ficha enviada a revisión.") });
+     pushAction({ key: "revision", label: "Enviar a revisión", className: "primary", onClick: () => trabajosPendientes
+       ? setActionNotice({ title: "Enviar a revisión", reason: "Todavía hay trabajos pendientes en esta ficha.", nextStep: "Marcá como realizados los trabajos completados. Cuando no queden pendientes, volvé a enviar la ficha a revisión." })
+       : void update(`/fichas/${ficha.id}/estado`, { estado: "En revisión" }, "estado-revision", "Ficha enviada a revisión.") });
   else if (current === "En revisión")
     pushAction({ key: "aprobar", label: "Aprobar revisión", className: "primary", onClick: openDelivery });
   else if (current === "Terminada")
@@ -787,9 +819,11 @@ export function FichaDetail({
           <StatusBadge status={ficha.estado} />
           <StatusBadge status={ficha.estadoPago} />
         </div>
-        <p className="muted">{withinEditWindow ? "Edición y eliminación disponibles hasta" : "Plazo de edición y eliminación vencido el"} {new Date(ficha.fechaCierre).toLocaleString("es-AR")}</p>
+        <p className="muted">{withinEditWindow ? "Plazo de edición hasta" : "Plazo de edición vencido el"} {new Date(ficha.fechaCierre).toLocaleString("es-AR")}. La baja lógica requiere un permiso independiente y no vence con este plazo.</p>
         <div className="ficha-record-actions">
-          {(current === "Pendiente" || current === "En proceso") && withinEditWindow && (can("fichas.editar") ? <button type="button" className="ficha-icon-button is-ghost" onClick={onEdit} aria-label="Editar ficha" title="Editar ficha"><Edit3 size={18} aria-hidden="true" /></button> : null)}
+          {can("fichas.editar") && <button type="button" className={`ficha-icon-button is-ghost${editBlockReason ? " action-unavailable" : ""}`} onClick={() => editBlockReason
+            ? setActionNotice({ title: "Editar ficha", reason: editBlockReason, nextStep: "La ficha queda disponible para consulta. Abrí el detalle para revisar las acciones que permite su estado." })
+            : onEdit()} aria-label="Editar ficha" title={editBlockReason ?? "Editar ficha"}><Edit3 size={18} aria-hidden="true" /></button>}
         </div>
       </section>
       <ol className={`flow-steps${current === "Cancelada" ? " canceled" : ""}`} aria-label="Etapas de la ficha">
@@ -812,12 +846,16 @@ export function FichaDetail({
         )}
       </ol>
       <StickyActionBar className="ficha-actions">
-        {bottomActions.filter((action) => action.className === "primary").map((action) => <button key={action.key} className="button large primary" disabled={Boolean(pending) || (action.key === "aprobar" && (!revision || pendingControls.length > 0))} onClick={action.onClick}>{action.label}</button>)}
+        {bottomActions.filter((action) => action.className === "primary").map((action) => <button key={action.key} className={`button large primary${action.key === "aprobar" && (!revision || pendingControls.length > 0) ? " action-unavailable" : ""}`} disabled={Boolean(pending)} onClick={action.onClick}>{action.label}</button>)}
         <MoreActions actions={[...bottomActions.filter((action) => action.className !== "primary"), { key: "pdf", label: "Descargar PDF", className: "secondary", icon: <FileDown size={18} aria-hidden="true" />, onClick: () => void download(`/fichas/${ficha.id}/pdf`, `${ficha.numero}.pdf`).catch((reason) => notify(errorMessage(reason), "error")) }]} pending={Boolean(pending)} />
       </StickyActionBar>
       <div className="ficha-flow-sections">
         <section className="ficha-design-section" aria-label="Detalle de ficha">
-          <AviantoPanelHeader title="Detalle de ficha" actions={isAdministrator && can("fichas.marcar_trabajos") && !locked && trabajosParaMarcar.length > 0 ? <button type="button" className="button secondary" disabled={Boolean(pending) || bulkWorkSaving} onClick={confirmMarkAllWorkDone}><Check size={17} aria-hidden="true" />{bulkWorkSaving ? "Marcando trabajos…" : "Marcar todos realizados"}</button> : undefined} />
+          <AviantoPanelHeader title="Detalle de ficha" actions={isAdministrator && can("fichas.marcar_trabajos") ? <button type="button" className={`button secondary${locked || current === "En revisión" || !trabajosParaMarcar.length ? " action-unavailable" : ""}`} disabled={Boolean(pending) || bulkWorkSaving} onClick={() => locked || current === "En revisión"
+            ? setActionNotice({ title: "Marcar todos realizados", reason: `La ficha está ${current} y no admite cambios en los trabajos.`, nextStep: "Consultá el estado de la ficha. El historial conserva los trabajos y sus estados." })
+            : !trabajosParaMarcar.length
+              ? setActionNotice({ title: "Marcar todos realizados", reason: "No hay trabajos pendientes para actualizar.", nextStep: "Si necesitás revisar un trabajo, consultá su estado actual en la lista." })
+              : confirmMarkAllWorkDone()}><Check size={17} aria-hidden="true" />{bulkWorkSaving ? "Marcando trabajos…" : "Marcar todos realizados"}</button> : undefined} />
           <AviantoPanel className="ficha-design-card ficha-repair-panel">
             <div className="ficha-table-heading" role="rowgroup">
               <span aria-hidden="true"></span><span>Trabajos</span><span>Estado</span><span>Total</span>
@@ -831,6 +869,8 @@ export function FichaDetail({
                     locked={locked}
                     canDelete={current === "En proceso"}
                     onDelete={() => onConfirm({ title: "Eliminar trabajo", body: "El trabajo se quitará de la ficha y la acción quedará registrada en auditoría.", confirmLabel: "Eliminar trabajo", successMessage: "Trabajo eliminado de la ficha.", action: () => api(`/fichas/${ficha.id}/trabajos/${item.id}`, { method: "DELETE" }).then(load) })}
+                    onBlockedStateChange={() => setActionNotice({ title: "Cambiar estado del trabajo", reason: locked ? `La ficha está ${current} y sus trabajos están en modo consulta.` : "Este trabajo está Cancelado y no se puede reactivar desde la ficha.", nextStep: locked ? "Consultá el historial. Las fichas terminadas, entregadas o canceladas conservan sus trabajos sin edición." : "Conservá el motivo en el historial; si se necesita otra tarea, agregala como trabajo nuevo en una ficha habilitada." })}
+                    onBlockedDelete={() => setActionNotice({ title: "Eliminar trabajo", reason: `Los trabajos solo se pueden eliminar cuando la ficha está En proceso. Ahora está ${current}.`, nextStep: "Si corresponde corregir el trabajo, consultá las acciones disponibles según el estado de la ficha." })}
                     onStartWork={() => current === "Pendiente" ? setStartWorkItem(item) : void update(`/fichas/${ficha.id}/trabajos/${item.id}/estado`, { estado: "Realizado" }, `item-${item.id}`, "Trabajo actualizado.")}
                     onState={(estado) => void update(`/fichas/${ficha.id}/trabajos/${item.id}/estado`, { estado }, `item-${item.id}`, "Trabajo actualizado.")}
                   />
@@ -849,7 +889,9 @@ export function FichaDetail({
         <section className="ficha-design-section" aria-label="Detalle de pedidos">
           <AviantoPanelHeader
             title="Detalle de pedidos"
-            actions={!locked ? (can("pedidos.crear") ? <button type="button" className="ficha-icon-button is-primary ficha-new-order" aria-label="Nuevo pedido" title="Nuevo pedido" onClick={() => onNewRepuesto({ motoId: ficha.motoId, clienteId: ficha.clienteId, fichaId: ficha.id })}><Plus size={20} aria-hidden="true" /></button> : null) : undefined}
+            actions={can("pedidos.crear") ? <button type="button" className={`ficha-icon-button is-primary ficha-new-order${locked ? " action-unavailable" : ""}`} aria-label="Nuevo pedido" title={locked ? "La ficha está cerrada para nuevos pedidos" : "Nuevo pedido"} onClick={() => locked
+              ? setActionNotice({ title: "Nuevo pedido", reason: `La ficha está ${current} y no admite nuevos pedidos vinculados.`, nextStep: "Abrí el perfil de la moto para crear un pedido independiente.", actionLabel: "Abrir perfil de la moto", onAction: () => onOpenMoto(ficha.motoId) })
+              : onNewRepuesto({ motoId: ficha.motoId, clienteId: ficha.clienteId, fichaId: ficha.id })}><Plus size={20} aria-hidden="true" /></button> : undefined}
           />
           <AviantoPanel className="ficha-design-card ficha-orders-panel">
             <div className="ficha-table-heading ficha-order-table-heading" role="rowgroup">
@@ -933,7 +975,9 @@ export function FichaDetail({
 
         {ficha.estado === "En revisión" && revision && (
           <section className="ficha-design-section" aria-label="Revisión de la ficha">
-            <AviantoPanelHeader title="Revisión" description={revision.estado === "APROBADA" ? `Aprobada${revision.forzada ? " (forzada)" : ""}${revision.aprobadoAt ? ` · ${date(revision.aprobadoAt)}` : ""}` : "Controles pendientes"} actions={revision.estado !== "APROBADA" && isAdministrator && can("revision.controlar") ? <button type="button" className="button secondary" disabled={Boolean(pending) || revision.controles.every((control) => control.estado === "Revisado")} onClick={() => void markAllControlsReviewed()}><Check size={17} />{pending === "marcar-todos-controles" ? "Marcando…" : "Marcar todos revisados"}</button> : undefined} />
+            <AviantoPanelHeader title="Revisión" description={revision.estado === "APROBADA" ? `Aprobada${revision.forzada ? " (forzada)" : ""}${revision.aprobadoAt ? ` · ${date(revision.aprobadoAt)}` : ""}` : "Controles pendientes"} actions={revision.estado !== "APROBADA" && isAdministrator && can("revision.controlar") ? <button type="button" className={`button secondary${revision.controles.every((control) => control.estado === "Revisado") ? " action-unavailable" : ""}`} disabled={Boolean(pending)} onClick={() => revision.controles.every((control) => control.estado === "Revisado")
+              ? setActionNotice({ title: "Marcar todos revisados", reason: "Todos los controles ya están marcados como revisados.", nextStep: "Podés continuar con la aprobación de la revisión." })
+              : void markAllControlsReviewed()}><Check size={17} />{pending === "marcar-todos-controles" ? "Marcando…" : "Marcar todos revisados"}</button> : undefined} />
             <AviantoPanel className="ficha-design-card revision-panel">
               <div className="ficha-table-heading ficha-review-table-heading"><span>Controles</span></div>
               {revision.estado !== "APROBADA" && (
@@ -984,6 +1028,7 @@ export function FichaDetail({
       </Dialog>
       <ClientCompletionDialog clientId={ficha.clienteId} open={clientDialogOpen} onClose={() => setClientDialogOpen(false)} onSaved={(client) => { setClientInfo(client); setClientInfoError(null); notify("Datos del cliente actualizados."); }} />
       <ConfirmModal open={startWorkItem !== null} title="Iniciar trabajo" body="Esta ficha se marcará como En proceso si realizás un trabajo." confirmLabel="Marcar en proceso" variant="success" onClose={() => setStartWorkItem(null)} onConfirm={startWork} />
+      <ActionNoticeDialog notice={actionNotice} onClose={() => setActionNotice(null)} />
     </AviantoPage>
   );
 }

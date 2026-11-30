@@ -7,7 +7,7 @@ import { api } from "../lib/api";
 import { parsePrice, paymentAmount, priceInput } from "../lib/format";
 import { formatDateInAr, formatDateShortInAr, formatDateTimeInAr, todayInAr } from "../lib/dates";
 import type { PagoResponse, PaymentMethod } from "../lib/types";
-import { ConfirmModal, Dialog, SelectField, StatusBadge, type Notify } from "./ui";
+import { ActionNoticeDialog, ConfirmModal, Dialog, SelectField, StatusBadge, type ActionNotice, type Notify } from "./ui";
 import { AviantoPanel, AviantoPanelHeader } from "./avianto-layout";
 
 const paymentMethods: PaymentMethod[] = ["Efectivo", "Transferencia", "Débito", "Crédito", "Mercado Pago", "Otro"];
@@ -47,14 +47,34 @@ export function PaymentLedger({
   const [saving, setSaving] = useState(false);
   const [paymentToAnnul, setPaymentToAnnul] = useState<PagoResponse | null>(null);
   const [annulPickerOpen, setAnnulPickerOpen] = useState(false);
+  const [actionNotice, setActionNotice] = useState<ActionNotice | null>(null);
   const endpoint = `/${resource}/${documentId}/pagos`;
   const cancelled = documentState === "Cancelada" || documentState === "Cancelado";
   const settled = !cancelled && saldoPendiente <= 0;
   const canRegister = !cancelled && !settled;
   const registerLabel = cancelled ? "Documento cancelado" : settled ? "Saldo cubierto" : "Registrar pago";
   const activePayments = (payments ?? []).filter((payment) => !payment.anulado);
-  const registerAction = (can("pagos.registrar") ? (presentation === "ficha" ? <button type="button" className="ficha-icon-button is-primary payment-register" disabled={!canRegister} aria-label={registerLabel} title={registerLabel} onClick={() => { setIdempotencyKey(crypto.randomUUID()); setFormOpen(true); }}><Plus size={20} aria-hidden="true" /></button> : <button type="button" className="button primary payment-register" disabled={!canRegister} onClick={() => { setIdempotencyKey(crypto.randomUUID()); setFormOpen(true); }}><CircleDollarSign size={18} />{registerLabel}</button>) : null);
-  const annulAction = (can("pagos.anular") ? (presentation === "ficha" ? <button type="button" className="ficha-icon-button is-danger payment-annul-open" disabled={!activePayments.length} aria-label="Anular pago" title="Anular pago" onClick={() => setAnnulPickerOpen(true)}><X size={18} aria-hidden="true" /></button> : <button type="button" className="button secondary payment-annul-open" disabled={!activePayments.length} onClick={() => setAnnulPickerOpen(true)}><X size={18} aria-hidden="true" />Anular pago</button>) : null);
+  const openRegister = () => {
+    if (presentation === "ficha" && !canRegister) {
+      setActionNotice({
+        title: "Registrar pago",
+        reason: cancelled ? "La ficha está cancelada y no admite nuevos pagos." : "El saldo de la ficha ya está cubierto.",
+        nextStep: cancelled ? "Consultá el historial de pagos. Para corregir un movimiento, usá la acción de anulación si tu perfil tiene permiso." : "No hace falta registrar otro pago. Si necesitás corregir un movimiento, revisá el historial y anulalo si corresponde.",
+      });
+      return;
+    }
+    setIdempotencyKey(crypto.randomUUID());
+    setFormOpen(true);
+  };
+  const openAnnulPicker = () => {
+    if (presentation === "ficha" && !activePayments.length) {
+      setActionNotice({ title: "Anular pago", reason: "No hay pagos vigentes para anular en esta ficha.", nextStep: "Cuando exista un pago vigente, vas a poder seleccionarlo desde el historial." });
+      return;
+    }
+    setAnnulPickerOpen(true);
+  };
+  const registerAction = (can("pagos.registrar") ? (presentation === "ficha" ? <button type="button" className={`ficha-icon-button is-primary payment-register${!canRegister ? " action-unavailable" : ""}`} aria-label={registerLabel} title={registerLabel} onClick={openRegister}><Plus size={20} aria-hidden="true" /></button> : <button type="button" className="button primary payment-register" disabled={!canRegister} onClick={openRegister}><CircleDollarSign size={18} />{registerLabel}</button>) : null);
+  const annulAction = (can("pagos.anular") ? (presentation === "ficha" ? <button type="button" className={`ficha-icon-button is-danger payment-annul-open${!activePayments.length ? " action-unavailable" : ""}`} aria-label="Anular pago" title="Anular pago" onClick={openAnnulPicker}><X size={18} aria-hidden="true" /></button> : <button type="button" className="button secondary payment-annul-open" disabled={!activePayments.length} onClick={openAnnulPicker}><X size={18} aria-hidden="true" />Anular pago</button>) : null);
 
   const loadPayments = async () => {
     try {
@@ -173,6 +193,7 @@ export function PaymentLedger({
         </form>
       </Dialog>
       <ConfirmModal open={paymentToAnnul !== null} title="Anular pago" body={`Vas a anular el pago de ${paymentAmount(paymentToAnnul?.monto ?? 0)}. El movimiento permanecerá visible en el historial y se recalculará el saldo.`} confirmLabel="Anular pago" onClose={() => setPaymentToAnnul(null)} onConfirm={annulPayment} />
+      {presentation === "ficha" && <ActionNoticeDialog notice={actionNotice} onClose={() => setActionNotice(null)} />}
       </div>
   );
   // En Ficha el encabezado "04 PAGOS" va fuera del marco, igual que Presupuesto: solo el cuerpo tiene borde.

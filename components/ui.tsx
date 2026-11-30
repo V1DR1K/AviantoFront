@@ -627,6 +627,31 @@ export function Dialog({
     </div>, document.body
   );
 }
+
+export type ActionNotice = {
+  title: string;
+  reason: string;
+  nextStep: string;
+  actionLabel?: string;
+  onAction?: () => void;
+};
+
+export function ActionNoticeDialog({ notice, onClose }: { notice: ActionNotice | null; onClose: () => void }) {
+  return (
+    <Dialog open={notice !== null} title={notice?.title ?? "Acción no disponible"} onClose={onClose} size="sm">
+      {notice && <>
+        <div className="modal-section">
+          <p>{notice.reason}</p>
+          <p><strong>Cómo seguir:</strong> {notice.nextStep}</p>
+        </div>
+        <div className="modal-actions">
+          {notice.actionLabel && notice.onAction && <button type="button" className="button secondary" onClick={() => { onClose(); notice.onAction?.(); }}>{notice.actionLabel}</button>}
+          <button type="button" className="button primary" onClick={onClose}>Entendido</button>
+        </div>
+      </>}
+    </Dialog>
+  );
+}
 export function Toast({
   notification,
   onClose,
