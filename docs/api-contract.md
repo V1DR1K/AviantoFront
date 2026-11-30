@@ -46,12 +46,12 @@ Todos los paths siguientes incluyen el prefijo `/api`.
 - Auditoría, reportes y tableros: `/auditoria`, `/reportes/resumen`, `/reportes/evolucion`, `/dashboard`, `/dashboard/taller`, `/dashboard/fichas`, `/dashboard/ventas`.
 - Configuración: `/configuracion/trabajos`, `/configuracion/trabajos/autocomplete`, `/configuracion/trabajos/sugerencias`, `/configuracion/controles`, `/configuracion/ventas/checklist`, `/configuracion/marcas-moto`, `/configuracion/categorias`, `/configuracion/usuarios`.
 
-### POST (32)
+### POST (33)
 
 - Autenticación: `/auth/login`, `/auth/refresh`, `/auth/logout`.
 - Clientes y motos: `/clientes`, `/motovehiculos`, `/motovehiculos/{id}/ingreso`, `/motovehiculos/{id}/venta/completar`, `/perfiles`, `/motovehiculos/{id}/services`, `PUT /motovehiculos/{id}/services/{serviceId}` (edita kilometraje, fecha y observaciones de un service y recalcula el último service de la moto).
 - Ventas: `/ventas/{id}/checklist/sincronizar`, `/ventas/{id}/transferencia`, `/ventas/{id}/transferencia/cancelar`, `/ventas/{id}/transferencia/asistencia`, `/ventas/{id}/completar`.
-- Fichas: `/fichas`, `/fichas/{id}/entregar`, `/fichas/{id}/pagos`, `/fichas/{id}/pagos/{pagoId}/anular`, `/fichas/{id}/trabajos`, `/fichas/{id}/trabajos/marcar-todos`, `/fichas/{id}/fotos`, `/fichas/{id}/revision/preparar`, `/fichas/{id}/revision/aprobar`.
+- Fichas: `/fichas`, `/fichas/{id}/entregar`, `/fichas/{id}/restaurar`, `/fichas/{id}/pagos`, `/fichas/{id}/pagos/{pagoId}/anular`, `/fichas/{id}/trabajos`, `/fichas/{id}/trabajos/marcar-todos`, `/fichas/{id}/fotos`, `/fichas/{id}/revision/preparar`, `/fichas/{id}/revision/aprobar`.
 - Repuestos: `/repuestos`, `/repuestos/{id}/pagos`, `/repuestos/{id}/pagos/{pagoId}/anular`.
 - Configuración: `/configuracion/trabajos`, `/configuracion/controles`, `/configuracion/ventas/checklist`, `/configuracion/marcas-moto`, `/configuracion/categorias`, `/configuracion/usuarios`.
 
@@ -69,6 +69,8 @@ Todos los paths siguientes incluyen el prefijo `/api`.
 
 - `/clientes/{id}`, `/motovehiculos/{id}`, `/fichas/{id}`, `/fichas/{id}/trabajos/{trabajoId}`, `/repuestos/{id}`, `/repuestos/{id}/items/{itemId}`.
 - Configuración: `/configuracion/trabajos/{id}`, `/configuracion/controles/{id}`, `/configuracion/ventas/checklist/{id}`, `/configuracion/marcas-moto/{id}`, `/configuracion/categorias/{id}`, `/configuracion/usuarios/{id}`.
+
+`DELETE /fichas/{id}` requiere `fichas.eliminar` y realiza una baja lógica en cualquier estado, sin límite de siete días ni bloqueo por pagos. La ficha y sus pagos se conservan. `POST /fichas/{id}/restaurar` requiere el mismo permiso y responde `204`; para fichas que vuelven a abrir el Taller, solo se recupera si la moto continúa activa en Taller, entregada y sin otra ficha abierta. `GET /fichas?includeDeleted=true` incluye las eliminadas; `GET /fichas?estado=Eliminadas` devuelve solo esas fichas. `FichaResponse.eliminada` indica si tiene baja lógica.
 
 `GET /transferencias` es un registro de solo lectura creado por el flujo de venta; no tiene endpoints genéricos de alta, edición o baja. Las fichas de venta se completan desde `/ventas/{id}/completar`; `/motovehiculos/{id}/venta/completar` sigue disponible por compatibilidad.
 

@@ -390,7 +390,8 @@ export function FichasView({
               { label: "Total", value: paymentAmount(ficha.total) },
             ], actions: <>
               <button type="button" className="text-button" onClick={() => onSelect(ficha)} aria-label={`Ver ficha ${ficha.numero}`}><Eye size={17} />Abrir ficha</button>
-              {editable && withinEditWindow && <>{can("fichas.editar") && <button type="button" className="text-button secondary" onClick={() => onEdit(ficha)} aria-label={`Editar ficha ${ficha.numero}`}><Edit3 size={17} />Editar</button>}{can("fichas.eliminar") && <button type="button" className="text-button danger-action" onClick={() => onDelete(ficha)} aria-label={`Eliminar ficha ${ficha.numero}`}><Trash2 size={17} />Eliminar</button>}</>}
+              {editable && withinEditWindow && can("fichas.editar") && <button type="button" className="text-button secondary" onClick={() => onEdit(ficha)} aria-label={`Editar ficha ${ficha.numero}`}><Edit3 size={17} />Editar</button>}
+              {can("fichas.eliminar") && <button type="button" className="text-button danger-action" onClick={() => onDelete(ficha)} aria-label={`Eliminar ficha ${ficha.numero}`}><Trash2 size={17} />Eliminar</button>}
               {editable && !withinEditWindow && <span className="muted" title="Venció el plazo de 7 días">Plazo de edición vencido</span>}
             </> };
           })} />

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePermission } from "./permissions-context";
-import { ArrowDownUp, ArrowRightLeft, Camera, Eye, FileText, Filter, LogIn, Pencil, Plus, Settings2, Undo2 } from "lucide-react";
+import { ArrowDownUp, ArrowRightLeft, Camera, Eye, FileText, Filter, LogIn, Pencil, Plus, RotateCcw, Settings2, Undo2 } from "lucide-react";
 import { api } from "../lib/api";
 import { integerInput, money, parseIntegerInput } from "../lib/format";
 import { formatDateInAr, formatDateShortInAr, todayInAr } from "../lib/dates";
@@ -33,7 +33,7 @@ import { prepareVehicleImage, removeVehicleImage, saveVehicleImage, vehicleImage
 
 const date = formatDateInAr;
 const errorMessage = (reason: unknown) => reason instanceof Error ? reason.message : "No fue posible cargar la información.";
-const fichaStates = ["Pendiente", "En proceso", "En revisión", "Terminada", "Entregada", "Cancelada"] as const;
+const fichaStates = ["Pendiente", "En proceso", "En revisión", "Terminada", "Entregada", "Cancelada", "Eliminadas"] as const;
 const pagoStates: PagoStatus[] = ["No pagado", "Parcial", "Pagado"];
 const repuestoStates: RepuestoState[] = ["En curso", "Completado", "Cancelado"];
 const clientProfileFields: AbmField[] = [
@@ -97,6 +97,7 @@ export function MotoDetail({
   const [fichaSort, setFichaSort] = useState("fechaIngreso");
   const [fichaDirection, setFichaDirection] = useState<"ASC" | "DESC">("DESC");
   const [fichaPage, setFichaPage] = useState(1);
+  const [restoringFichaId, setRestoringFichaId] = useState<string | null>(null);
   const [repuestoDesde, setRepuestoDesde] = useState("");
   const [repuestoHasta, setRepuestoHasta] = useState("");
   const [repuestoEstado, setRepuestoEstado] = useState("");
@@ -135,7 +136,20 @@ export function MotoDetail({
        .catch((reason) => { if (!signal?.aborted) { setError(errorMessage(reason)); notify(errorMessage(reason), "error"); } }), [id, notify]);
   const panelError = (key: string, reason: unknown) => setPanelErrors((current) => ({ ...current, [key]: errorMessage(reason) }));
   const loadServices = useCallback((signal?: AbortSignal) => void api<PageResponse<ServiceResponse>>(`/motovehiculos/${id}/services/historial`, { signal }, { fechaDesde: serviceDesde || undefined, fechaHasta: serviceHasta || undefined, page: servicePage - 1, size: 10, sortBy: serviceSort, direction: serviceDirection }).then((value) => { setServices(value); setPanelErrors((current) => ({ ...current, services: "" })); }).catch((reason) => { if (!signal?.aborted) panelError("services", reason); }), [id, serviceDesde, serviceHasta, servicePage, serviceSort, serviceDirection]);
-  const loadFichas = useCallback((signal?: AbortSignal) => void api<PageResponse<FichaResponse>>("/fichas", { signal }, { motoId: id, fechaDesde: fichaDesde || undefined, fechaHasta: fichaHasta || undefined, estado: fichaEstado || undefined, estadoPago: fichaPago || undefined, page: fichaPage - 1, size: 10, sortBy: fichaSort, direction: fichaDirection }).then((value) => { setFichas(value); setPanelErrors((current) => ({ ...current, fichas: "" })); }).catch((reason) => { if (!signal?.aborted) panelError("fichas", reason); }), [id, fichaDesde, fichaHasta, fichaEstado, fichaPago, fichaPage, fichaSort, fichaDirection]);
+  const loadFichas = useCallback((signal?: AbortSignal) => void api<PageResponse<FichaResponse>>("/fichas", { signal }, { motoId: id, fechaDesde: fichaDesde || undefined, fechaHasta: fichaHasta || undefined, estado: fichaEstado || undefined, estadoPago: fichaPago || undefined, includeDeleted: can("fichas.eliminar") && (!fichaEstado || fichaEstado === "Eliminadas"), page: fichaPage - 1, size: 10, sortBy: fichaSort, direction: fichaDirection }).then((value) => { setFichas(value); setPanelErrors((current) => ({ ...current, fichas: "" })); }).catch((reason) => { if (!signal?.aborted) panelError("fichas", reason); }), [id, fichaDesde, fichaHasta, fichaEstado, fichaPago, fichaPage, fichaSort, fichaDirection, can]);
+  const restoreFicha = useCallback(async (ficha: FichaResponse) => {
+    if (restoringFichaId) return;
+    setRestoringFichaId(ficha.id);
+    try {
+      await api<void>(`/fichas/${ficha.id}/restaurar`, { method: "POST" });
+      notify(`Ficha ${ficha.numero} restaurada.`);
+      loadFichas();
+    } catch (reason) {
+      notify(errorMessage(reason), "error");
+    } finally {
+      setRestoringFichaId(null);
+    }
+  }, [loadFichas, notify, restoringFichaId]);
   const loadRepuestos = useCallback((signal?: AbortSignal) => void api<PageResponse<RepuestoResponse>>("/repuestos", { signal }, { motoId: id, fechaDesde: repuestoDesde || undefined, fechaHasta: repuestoHasta || undefined, estado: repuestoEstado || undefined, estadoPago: repuestoPago || undefined, page: repuestoPage - 1, size: 10, sortBy: repuestoSort, direction: repuestoDirection }).then((value) => { setRepuestos(value); setPanelErrors((current) => ({ ...current, repuestos: "" })); }).catch((reason) => { if (!signal?.aborted) panelError("repuestos", reason); }), [id, repuestoDesde, repuestoHasta, repuestoEstado, repuestoPago, repuestoPage, repuestoSort, repuestoDirection]);
   const loadNext = useCallback((signal?: AbortSignal) => void api<NextServiceResponse[]>("/services/proximos", { signal }).then((list) => { setNextService(list.find((next) => next.motoId === id) ?? null); setPanelErrors((current) => ({ ...current, next: "" })); }).catch((reason) => { if (!signal?.aborted) panelError("next", reason); }), [id]);
   useEffect(() => { const controller = new AbortController(); load(controller.signal); return () => controller.abort(); }, [load]);
@@ -381,8 +395,8 @@ export function MotoDetail({
     { id: "repuestos", label: "Repuestos" },
     ...(moto.seccion === "Venta" ? [{ id: "venta" as const, label: "Venta" }] : []),
   ];
-  const latestFicha = fichas?.content[0] ?? null;
-  const openFicha = fichas?.content.find((ficha) => ["Pendiente", "En proceso", "En revisión"].includes(ficha.estado)) ?? null;
+  const latestFicha = fichas?.content.find((ficha) => !ficha.eliminada) ?? null;
+  const openFicha = fichas?.content.find((ficha) => !ficha.eliminada && ["Pendiente", "En proceso", "En revisión"].includes(ficha.estado)) ?? null;
   const canCancelWorkshopIntake = can("motos.circuito") && fichas !== null && !openFicha && moto.ingresada && moto.seccion === "Taller" && moto.estado === "Ingresada Taller";
   const fichaHistory = fichas?.content.filter((ficha) => ficha.id !== openFicha?.id) ?? [];
   const latestService = servicePage === 1 ? services?.content[0] ?? null : null;
@@ -541,7 +555,7 @@ export function MotoDetail({
            <FilterBar activeCount={(fichaDesde ? 1 : 0) + (fichaHasta ? 1 : 0) + (fichaEstado ? 1 : 0) + (fichaPago ? 1 : 0) + (fichaSort !== "fechaIngreso" ? 1 : 0)}>
              <label><span className="date-label">Desde</span><input type="date" value={fichaDesde} onChange={(event) => { setFichaDesde(event.target.value); setFichaPage(1); }} /></label>
              <label><span className="date-label">Hasta</span><input type="date" value={fichaHasta} onChange={(event) => { setFichaHasta(event.target.value); setFichaPage(1); }} /></label>
-              <SelectField value={fichaEstado} onChange={(value) => { setFichaEstado(value); setFichaPage(1); }} options={fichaStates.map((option) => ({ value: option, label: option }))} placeholder="Todos los estados" icon={Filter} ariaLabel="Filtrar fichas por estado" />
+              <SelectField value={fichaEstado} onChange={(value) => { setFichaEstado(value); setFichaPage(1); }} options={fichaStates.filter((option) => option !== "Eliminadas" || can("fichas.eliminar")).map((option) => ({ value: option, label: option }))} placeholder="Todos los estados" icon={Filter} ariaLabel="Filtrar fichas por estado" />
               <SelectField value={fichaPago} onChange={(value) => { setFichaPago(value); setFichaPage(1); }} options={pagoStates.map((option) => ({ value: option, label: option }))} placeholder="Todos los pagos" icon={Filter} ariaLabel="Filtrar fichas por pago" />
               <SelectField value={fichaSort} onChange={(value) => { setFichaSort(value); setFichaPage(1); }} options={[{ value: "fechaIngreso", label: "Fecha" }, { value: "estado", label: "Estado" }, { value: "estadoPago", label: "Pago" }]} icon={Filter} ariaLabel="Ordenar fichas por" />
              <button className="button secondary" onClick={() => { setFichaDirection((value) => value === "ASC" ? "DESC" : "ASC"); setFichaPage(1); }} aria-label="Cambiar orden de fichas"><ArrowDownUp size={16} />{fichaDirection === "DESC" ? "Más recientes" : "Más antiguos"}</button>
@@ -552,8 +566,11 @@ export function MotoDetail({
                 { label: "Fecha de ingreso", value: formatDateShortInAr(ficha.fechaIngreso) },
                 { label: "Total", value: money(ficha.total) },
                 { label: "Estado", value: <StatusBadge status={ficha.estado} /> },
+                { label: "Registro", value: <StatusBadge status={ficha.eliminada ? "Eliminada" : "Vigente"} /> },
                 { label: "Pago", value: <StatusBadge status={ficha.estadoPago} /> },
-              ], actions: <button type="button" className="text-button" onClick={() => onOpenFicha(ficha)} aria-label={`Ver ficha ${ficha.numero}`}><Eye size={17} />Abrir ficha</button>,
+              ], actions: ficha.eliminada
+                ? can("fichas.eliminar") && <button type="button" className="text-button secondary" disabled={restoringFichaId === ficha.id} onClick={() => void restoreFicha(ficha)} aria-label={`Restaurar ficha ${ficha.numero}`}><RotateCcw size={17} aria-hidden="true" />{restoringFichaId === ficha.id ? "Restaurando..." : "Restaurar ficha"}</button>
+                : <button type="button" className="text-button" onClick={() => onOpenFicha(ficha)} aria-label={`Ver ficha ${ficha.numero}`}><Eye size={17} aria-hidden="true" />Abrir ficha</button>,
             }))} />
           ) : !openFicha ? <EmptyState title="Sin fichas" body="Esta moto todavía no tiene ingresos de trabajo." /> : <p className="ficha-history-empty">No hay fichas anteriores para mostrar.</p>}
           <Pagination page={fichaPage} total={fichas?.totalPages || 1} onPage={setFichaPage} />
