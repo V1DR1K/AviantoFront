@@ -182,7 +182,7 @@ body main.login-page .login-card .button.primary { background: var(--brand-white
 }
 
 @media (max-width: 767px) {
-  :root { --mobile-nav-height: 104px; }
+  :root { --mobile-nav-height: 83.2px; }
   .sidebar { display: none !important; }
   .main,
   .main.sidebar-collapsed { width: 100% !important; margin-left: 0 !important; padding-bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)) !important; }
@@ -194,13 +194,13 @@ body main.login-page .login-card .button.primary { background: var(--brand-white
   .avianto-mobile-logo .brand-logo img { width: min(174px, 42vw); }
   .avianto-intake-button { padding: 0 12px; border-radius: var(--radius-field); background: var(--brand-blue); color: var(--brand-white); font-size: .8rem; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
   .avianto-intake-button span { font-size: 1.25rem; }
-  .avianto-bottom-navigation { position: fixed; right: 0; bottom: 0; left: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-height: var(--mobile-nav-height); padding: 9px 3px calc(8px + env(safe-area-inset-bottom)); background: var(--brand-blue); box-shadow: 0 -5px 18px rgb(0 0 0 / .18); }
-  .avianto-bottom-navigation button { display: grid; grid-template-rows: 48px auto; place-items: center; align-content: center; min-width: 44px; min-height: 72px; padding: 2px; border: 0; background: transparent; color: var(--brand-white); }
+  .avianto-bottom-navigation { position: fixed; right: 0; bottom: 0; left: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-height: var(--mobile-nav-height); padding: 7.2px 2.4px calc(var(--mobile-nav-padding) + env(safe-area-inset-bottom)); background: var(--brand-blue); box-shadow: 0 -5px 18px rgb(0 0 0 / .18); }
+  .avianto-bottom-navigation button { display: grid; grid-template-rows: 38.4px auto; place-items: center; align-content: center; min-width: 44px; min-height: 57.6px; padding: 1.6px; border: 0; background: transparent; color: var(--brand-white); }
   .avianto-bottom-navigation button.active { color: var(--brand-white); }
-  .avianto-bottom-navigation button.active::after { position: absolute; inset: auto auto 3px; width: 30px; height: 3px; border-radius: 2px; background: var(--brand-red); content: ""; }
+  .avianto-bottom-navigation button.active::after { position: absolute; inset: auto auto 2.4px; width: 24px; height: 2.4px; border-radius: 2px; background: var(--brand-red); content: ""; }
   .avianto-bottom-navigation button { position: relative; }
-  .avianto-bottom-art { display: block; width: 44px; height: 44px; background: currentColor; -webkit-mask-image: var(--avianto-nav-art); mask-image: var(--avianto-nav-art); -webkit-mask-position: center; mask-position: center; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: contain; mask-size: contain; }
-  .avianto-bottom-label { font-size: .93rem; font-weight: 700; line-height: 1.1; }
+  .avianto-bottom-art { display: block; width: 35.2px; height: 35.2px; background: currentColor; -webkit-mask-image: var(--avianto-nav-art); mask-image: var(--avianto-nav-art); -webkit-mask-position: center; mask-position: center; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: contain; mask-size: contain; }
+  .avianto-bottom-label { font-size: .744rem; font-weight: 700; line-height: 1.1; }
   .page:has(> .avianto-mobile-screen),
   .page.avianto-detail-page { max-width: none; padding: 0; }
   .avianto-dashboard-screen,
@@ -271,8 +271,8 @@ body main.login-page .login-card .button.primary { background: var(--brand-white
 @media (max-width: 420px) {
   .avianto-mobile-header { grid-template-columns: 42px minmax(0, 1fr) auto; padding-inline: 8px; }
   .avianto-intake-button { padding-inline: 8px; font-size: .72rem; }
-  .avianto-bottom-label { font-size: .9rem; }
-  .avianto-bottom-art { width: 42px; height: 42px; }
+  .avianto-bottom-label { font-size: .744rem; }
+  .avianto-bottom-art { width: 35.2px; height: 35.2px; }
   .moto-profile-hero-inner,
   .moto-profile-toolbar,
   .moto-profile-general,
