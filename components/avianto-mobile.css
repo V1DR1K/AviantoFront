@@ -105,25 +105,40 @@ body main.login-page .login-card .button.primary { background: var(--brand-white
 
 /* Vehicle profile: one responsive structure derived from SoftwareDesign pages 4-9. */
 .avianto-detail-page { display: grid; gap: 0; overflow: hidden; padding: 38px max(34px, 4vw) 58px; }
-.moto-profile-hero { overflow: hidden; border-radius: 24px 24px 0 0; background: var(--brand-blue); color: var(--brand-white); }
+.moto-profile-hero { overflow: hidden; container: moto-profile / inline-size; border-radius: 24px 24px 0 0; background: var(--brand-blue); color: var(--brand-white); }
 .moto-profile-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 24px 0; }
 .moto-profile-back { display: inline-flex; align-items: center; gap: 9px; min-height: 46px; margin: 0; padding: 0 8px; border: 0; background: transparent; color: var(--brand-white); font-size: 1rem; }
 .moto-profile-back span { color: var(--brand-red); font-size: 1.7rem; }
 .moto-profile-edit { min-height: 44px; padding: 7px 13px; white-space: nowrap; }
-.moto-profile-hero-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 42px; width: min(1180px, 100%); margin: 0 auto; padding: 12px 36px 32px; }
-.moto-profile-hero h1 { grid-column: 1 / -1; margin: 0; color: var(--brand-white); font-size: clamp(2.35rem, 4vw, 3.5rem); line-height: 1; text-align: center; letter-spacing: .02em; }
+.moto-profile-hero-inner { display: grid; gap: 18px; width: 100%; max-inline-size: 1320px; margin-inline: auto; padding: 18px 36px 28px; }
+.moto-profile-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; min-inline-size: 0; }
+.moto-profile-hero h1 { min-inline-size: 0; margin: 0; color: var(--brand-white); font-size: clamp(2.35rem, 4vw, 3.5rem); line-height: 1; letter-spacing: .02em; overflow-wrap: anywhere; }
 .moto-profile-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .moto-profile-summary .avianto-vehicle-field:first-child { border-radius: var(--radius-field) 0 0 var(--radius-field); }
 .moto-profile-summary .avianto-vehicle-field:last-child { border-radius: 0 var(--radius-field) var(--radius-field) 0; }
-.moto-profile-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.moto-profile-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 14px; border: 1px solid var(--brand-white); border-radius: var(--radius-control); background: transparent; color: var(--brand-white); font-size: 1rem; font-weight: 700; box-shadow: 0 7px 13px rgb(0 0 0 / .18); }
-.moto-profile-action:hover { background: rgb(255 255 255 / .1); }
-.moto-profile-action-danger { grid-column: 1 / -1; border-color: var(--brand-red); background: var(--brand-red); }
-.moto-profile-action-danger:hover { background: color-mix(in srgb, var(--brand-red) 88%, black); }
-.moto-profile-note { display: grid; place-items: center; min-height: 48px; color: var(--brand-white); }
-.moto-profile-state { grid-column: 1 / -1; display: grid; justify-self: center; align-content: center; gap: 1px; width: min(190px, 100%); min-height: 56px; padding: 6px 12px; border-radius: var(--radius-field); background: var(--brand-white); color: var(--brand-blue); }
-.moto-profile-state > span { font-size: var(--text-sm); }
-.moto-profile-state .status { justify-self: start; padding: 0; background: transparent; color: var(--brand-red); font-size: 1.05rem; font-weight: 700; }
+.moto-profile-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; min-inline-size: 0; }
+.moto-profile-action { display: inline-flex; flex: 0 1 auto; align-items: center; justify-content: center; gap: 8px; min-inline-size: 176px; min-height: 48px; padding: 8px 14px; border: 1px solid var(--brand-white); border-radius: var(--radius-control); background: transparent; color: var(--brand-white); font-size: 1rem; font-weight: 700; box-shadow: 0 7px 13px rgb(0 0 0 / .18); text-align: center; }
+.moto-profile-action:hover:not(:disabled) { background: rgb(255 255 255 / .1); }
+.moto-profile-action-primary { border-color: var(--brand-white); background: var(--brand-white); color: var(--brand-blue); }
+.moto-profile-action-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--brand-white) 92%, var(--brand-blue)); }
+.moto-profile-action-danger { border-color: var(--brand-red); background: var(--brand-red); }
+.moto-profile-action-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--brand-red) 88%, black); }
+.moto-profile-note { display: inline-flex; flex: 1 1 240px; align-items: center; justify-content: flex-start; min-height: 48px; color: var(--brand-white); }
+.moto-profile-state { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 8px; min-height: 42px; padding: 7px 14px; border: 1px solid rgb(255 255 255 / .72); border-radius: var(--radius-pill); background: var(--brand-white); color: var(--brand-blue); white-space: nowrap; }
+.moto-profile-state > span { color: var(--color-label); font-size: var(--text-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.moto-profile-state .status { padding: 0; border-radius: 0; background: transparent; font-size: 1rem; font-weight: 700; }
+@container moto-profile (max-width: 760px) {
+  .moto-profile-hero-inner { padding-inline: 24px; }
+  .moto-profile-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container moto-profile (max-width: 540px) {
+  .moto-profile-hero-inner { gap: 14px; padding: 14px 20px 20px; }
+  .moto-profile-heading { align-items: flex-start; gap: 10px; }
+  .moto-profile-hero h1 { font-size: clamp(2rem, 9cqi, 2.35rem); }
+  .moto-profile-actions { align-items: stretch; flex-direction: column; }
+  .moto-profile-action { width: 100%; }
+  .moto-profile-note { justify-content: center; text-align: center; }
+}
 .avianto-tabs { display: flex; width: 100%; overflow-x: auto; background: var(--brand-white); scrollbar-width: none; }
 .avianto-tabs button { flex: 1 0 132px; min-height: 64px; padding: 10px 18px; border: 0; border-right: 1px solid var(--brand-blue); background: var(--brand-white); color: var(--brand-blue); font-size: 1rem; font-weight: 700; text-transform: uppercase; }
 .avianto-tabs button.active { border-radius: 0; background: var(--brand-blue); color: var(--brand-white); }
@@ -228,12 +243,12 @@ body main.login-page .login-card .button.primary { background: var(--brand-white
   .moto-profile-hero { border-radius: 0; }
   .moto-profile-toolbar { padding: 10px 18px 0; }
   .moto-profile-back { min-height: 44px; }
-  .moto-profile-hero-inner { grid-template-columns: 1fr; gap: 14px; padding: 10px 34px 20px; }
+  .moto-profile-hero-inner { grid-template-columns: 1fr; gap: 14px; padding: 10px 20px 20px; }
   .moto-profile-hero h1 { font-size: 2.35rem; }
   .moto-profile-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .moto-profile-summary .avianto-vehicle-field { min-height: 58px; }
   .moto-vehicle-layout { grid-template-columns: 1fr; gap: 20px; }
-  .moto-profile-actions { gap: 4px; }
+  .moto-profile-actions { gap: 8px; }
   .moto-profile-action { min-height: 44px; padding: 6px 8px; font-size: .9rem; }
   .moto-profile-state { min-height: 48px; }
   .avianto-tabs button { flex-basis: 112px; min-height: 58px; padding-inline: 14px; font-size: .95rem; }

@@ -420,7 +420,10 @@ export function MotoDetail({
           </button>}
         </div>
         <div className="moto-profile-hero-inner">
-          <h1>{moto.patente}</h1>
+          <div className="moto-profile-heading">
+            <h1>{moto.patente}</h1>
+            <div className="moto-profile-state" aria-label={`Estado de la moto: ${moto.estado}`}><span>Estado</span><StatusBadge status={moto.estado} /></div>
+          </div>
           <div className="moto-profile-summary" aria-label="Resumen de la moto">
             <VehicleField label="Moto" value={moto.marca} />
             <VehicleField label="Modelo" value={moto.modelo} />
@@ -428,11 +431,10 @@ export function MotoDetail({
             <VehicleField label="Km" value={moto.kilometraje?.toLocaleString("es-AR") ?? "—"} />
           </div>
           <div className="moto-profile-actions">
-            {!moto.ingresada ? (can("motos.ingresar_taller") ? <button className="moto-profile-action" onClick={() => onIntake(moto.patente)}><LogIn size={20} />Ingresar moto</button> : null) : moto.seccion === "Venta" ? <button className="moto-profile-action" onClick={() => saleFicha ? onOpenSale(saleFicha.id) : setTab("venta")}><FileText size={20} />Abrir ficha de venta</button> : moto.seccion === "Taller" ? <button className="moto-profile-action" onClick={() => setTab("fichas")}><FileText size={20} />Abrir ficha taller</button> : <span className="moto-profile-note">La entrega se completa desde la ficha terminada</span>}
+            {!moto.ingresada ? (can("motos.ingresar_taller") ? <button className="moto-profile-action moto-profile-action-primary" onClick={() => onIntake(moto.patente)}><LogIn size={20} />Ingresar moto</button> : null) : moto.seccion === "Venta" ? <button className="moto-profile-action moto-profile-action-primary" onClick={() => saleFicha ? onOpenSale(saleFicha.id) : setTab("venta")}><FileText size={20} />Abrir ficha de venta</button> : moto.seccion === "Taller" ? <button className="moto-profile-action moto-profile-action-primary" onClick={() => setTab("fichas")}><FileText size={20} />Abrir ficha taller</button> : <span className="moto-profile-note">La entrega se completa desde la ficha terminada</span>}
             {moto.ingresada && moto.seccion && (can("motos.circuito") ? <button className="moto-profile-action" onClick={openCircuitChange}><ArrowRightLeft size={20} />{moto.seccion === "Venta" ? "Pasar a taller" : "Pasar a ventas"}</button> : null)}
             {canCancelWorkshopIntake && <button type="button" className="moto-profile-action moto-profile-action-danger" onClick={() => setIntakeToRemove(moto)} aria-label={"Sacar del Taller " + moto.patente}><Undo2 size={20} aria-hidden="true" />Sacar del Taller</button>}
           </div>
-          <div className="moto-profile-state"><span>Estado</span><StatusBadge status={moto.estado} /></div>
         </div>
       </header>
       <ConfirmModal open={photoRemoving} title="Quitar foto" body="La foto de la moto se eliminará. Podés subir otra cuando quieras." confirmLabel="Quitar foto" onClose={() => setPhotoRemoving(false)} onConfirm={removePhoto} />
