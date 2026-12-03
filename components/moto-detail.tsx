@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { usePermission } from "./permissions-context";
-import { ArrowDownUp, ArrowRightLeft, Camera, Eye, FileText, Filter, LogIn, Pencil, Plus, RotateCcw, Settings2, Undo2 } from "lucide-react";
+import { ArrowDownUp, ArrowRightLeft, Camera, Eye, FileText, Filter, LogIn, Menu, Pencil, Plus, RotateCcw, Settings2, Trash2, Undo2 } from "lucide-react";
 import { api } from "../lib/api";
 import { integerInput, money, parseIntegerInput } from "../lib/format";
 import { formatDateInAr, formatDateShortInAr, todayInAr } from "../lib/dates";
@@ -36,6 +36,106 @@ const errorMessage = (reason: unknown) => reason instanceof Error ? reason.messa
 const fichaStates = ["Pendiente", "En proceso", "En revisión", "Terminada", "Entregada", "Cancelada", "Eliminadas"] as const;
 const pagoStates: PagoStatus[] = ["No pagado", "Parcial", "Pagado"];
 const repuestoStates: RepuestoState[] = ["En curso", "Completado", "Cancelado"];
+type ProfileActionKind = "create" | "edit" | "view" | "settings" | "delete";
+type ProfileSectionAction = {
+  label: string;
+  icon: ReactNode;
+  kind: ProfileActionKind;
+  onClick: () => void;
+  disabled?: boolean;
+  busy?: boolean;
+  className?: string;
+};
+
+const profileActionOrder: Record<ProfileActionKind, number> = {
+  create: 0,
+  edit: 1,
+  settings: 2,
+  view: 3,
+  delete: 4,
+};
+
+function ProfileSectionActions({ title, actions }: { title: string; actions: ProfileSectionAction[] }) {
+  const popoverId = `moto-profile-actions-${useId().replace(/:/g, "")}`;
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const orderedActions = [...actions].sort((left, right) => profileActionOrder[left.kind] - profileActionOrder[right.kind]);
+
+  if (!orderedActions.length) return null;
+
+  if (orderedActions.length === 1) {
+    const [action] = orderedActions;
+    return (
+      <div className="moto-profile-section-actions">
+        <button type="button" className={`button secondary moto-profile-section-action is-${action.kind} ${action.className ?? ""}`} onClick={action.onClick} disabled={action.disabled} aria-busy={action.busy || undefined}>
+          {action.icon}{action.label}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="moto-profile-section-actions">
+      <div className="moto-profile-actions-shell">
+        <button
+          type="button"
+          className="button secondary moto-profile-actions-trigger"
+          aria-label={`Acciones de ${title}`}
+          aria-controls={popoverId}
+          aria-expanded={expanded}
+          onClick={() => {
+            const popover = popoverRef.current;
+            if (!popover) return;
+            if (popover.matches(":popover-open")) popover.hidePopover();
+            else popover.showPopover();
+          }}
+        >
+          <Menu size={19} aria-hidden="true" />
+          <span>Acciones</span>
+        </button>
+        <div
+          ref={popoverRef}
+          id={popoverId}
+          popover="auto"
+          className="moto-profile-actions-popover"
+          role="group"
+          aria-label={`Acciones disponibles para ${title}`}
+          onToggle={(event) => setExpanded(event.currentTarget.matches(":popover-open"))}
+        >
+          <div className="moto-profile-actions-list">
+            {orderedActions.map((action, index) => (
+              <Fragment key={`${action.kind}-${action.label}`}>
+                {action.kind === "delete" && index > 0 && <hr className="moto-profile-actions-separator" aria-hidden="true" />}
+                <button
+                  type="button"
+                  className={`moto-profile-menu-action is-${action.kind} ${action.className ?? ""}`}
+                  onClick={() => {
+                    if (popoverRef.current?.matches(":popover-open")) popoverRef.current.hidePopover();
+                    action.onClick();
+                  }}
+                  disabled={action.disabled}
+                  aria-busy={action.busy || undefined}
+                >
+                  {action.icon}{action.label}
+                </button>
+              </Fragment>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProfileSectionHeading({ title, actions, className = "" }: { title: string; actions: ProfileSectionAction[]; className?: string }) {
+  return (
+    <header className={`moto-profile-section-heading ${className}`}>
+      <h2 className="moto-section-title">{title}</h2>
+      <ProfileSectionActions title={title} actions={actions} />
+    </header>
+  );
+}
+
 const clientProfileFields: AbmField[] = [
   { key: "nombre", label: "Nombre y apellido / razón social", required: true },
   { key: "documento", label: "DNI", required: true },
@@ -410,31 +510,80 @@ export function MotoDetail({
     { key: "kilometraje", label: "Kilometraje", type: "number", min: 0 },
     { key: "observaciones", label: "Observaciones", type: "textarea", wide: true },
   ];
+  const photoActions: ProfileSectionAction[] = can("motos.editar") ? [
+    {
+      label: photoBusy ? "Guardando foto..." : moto.imagenActualizadaAt ? "Cambiar foto" : "Subir foto",
+      icon: <Camera size={17} aria-hidden="true" />,
+      kind: moto.imagenActualizadaAt ? "edit" : "create",
+      onClick: () => photoInput.current?.click(),
+      disabled: photoBusy,
+      busy: photoBusy,
+    },
+    ...(moto.imagenActualizadaAt ? [{
+      label: "Quitar foto",
+      icon: <Trash2 size={17} aria-hidden="true" />,
+      kind: "delete" as const,
+      onClick: () => setPhotoRemoving(true),
+      disabled: photoBusy,
+    }] : []),
+  ] : [];
+  const clientActions: ProfileSectionAction[] = moto.propietarioId && can("clientes.ver") && can("clientes.editar") ? [{
+    label: clientEditorLoading ? "Cargando cliente…" : "Editar cliente",
+    icon: <Pencil size={17} aria-hidden="true" />,
+    kind: "edit",
+    onClick: () => { void openClientEditor(); },
+    disabled: clientEditorLoading,
+    busy: clientEditorLoading,
+    className: "moto-client-edit",
+  }] : moto.propietarioId && can("clientes.completar_datos") ? [{
+    label: "Completar datos",
+    icon: <Pencil size={17} aria-hidden="true" />,
+    kind: "edit",
+    onClick: () => setClientCompletionOpen(true),
+    className: "moto-client-edit",
+  }] : [];
+  const serviceActions: ProfileSectionAction[] = [
+    ...(can("services.registrar") ? [{ label: "Nuevo service", icon: <Plus size={18} aria-hidden="true" />, kind: "create" as const, onClick: openNewService, disabled: serviceSaving }] : []),
+    ...(latestService && can("services.editar") ? [{ label: "Editar último service", icon: <Pencil size={17} aria-hidden="true" />, kind: "edit" as const, onClick: () => openEditService(latestService) }] : []),
+    ...(can("motos.editar") ? [{ label: "Configurar periodos", icon: <Settings2 size={18} aria-hidden="true" />, kind: "settings" as const, onClick: openConfig }] : []),
+  ];
+  const fichaActions: ProfileSectionAction[] = [
+    ...(can("fichas.crear") ? [{ label: "Nueva ficha", icon: <Plus size={17} aria-hidden="true" />, kind: "create" as const, onClick: () => onNewFicha({ motoId: moto.id, clienteId: moto.propietarioId }), disabled: !moto.ingresada || moto.seccion !== "Taller" }] : []),
+    ...(openFicha ? [{ label: "Abrir ficha", icon: <Eye size={17} aria-hidden="true" />, kind: "view" as const, onClick: () => onOpenFicha(openFicha) }] : []),
+  ];
+  const repuestoActions: ProfileSectionAction[] = can("pedidos.crear") ? [{
+    label: "Nuevo pedido",
+    icon: <Plus size={17} aria-hidden="true" />,
+    kind: "create",
+    onClick: () => onNewRepuesto({ motoId: moto.id, clienteId: moto.propietarioId }),
+    disabled: !moto.ingresada || moto.seccion !== "Taller",
+  }] : [];
   return (
     <div className="page avianto-detail-page">
       <header className="moto-profile-hero">
         <div className="moto-profile-toolbar">
           <button type="button" className="moto-profile-back" onClick={onBack}><span aria-hidden="true">←</span> Volver a perfiles</button>
-          {can("motos.editar") && <button type="button" className="moto-profile-action moto-profile-edit" onClick={() => void openProfileEditor()} disabled={profileEditorLoading} aria-busy={profileEditorLoading}>
-            <Pencil size={18} aria-hidden="true" />{profileEditorLoading ? "Cargando…" : "Editar perfil"}
-          </button>}
+          <div className="moto-profile-toolbar-actions">
+            {can("motos.editar") && <button type="button" className="moto-profile-action moto-profile-edit" onClick={() => void openProfileEditor()} disabled={profileEditorLoading} aria-busy={profileEditorLoading}>
+              <Pencil size={18} aria-hidden="true" />{profileEditorLoading ? "Cargando…" : "Editar perfil"}
+            </button>}
+            {!moto.ingresada ? (can("motos.ingresar_taller") ? <button type="button" className="moto-profile-action moto-profile-action-primary" onClick={() => onIntake(moto.patente)}><LogIn size={20} aria-hidden="true" />Ingresar moto</button> : null) : moto.seccion === "Venta" ? <button type="button" className="moto-profile-action moto-profile-action-primary" onClick={() => saleFicha ? onOpenSale(saleFicha.id) : setTab("venta")}><FileText size={20} aria-hidden="true" />Abrir ficha de venta</button> : moto.seccion === "Taller" ? <button type="button" className="moto-profile-action moto-profile-action-primary" onClick={() => setTab("fichas")}><FileText size={20} aria-hidden="true" />Abrir ficha taller</button> : null}
+            {moto.ingresada && moto.seccion && (can("motos.circuito") ? <button type="button" className="moto-profile-action" onClick={openCircuitChange}><ArrowRightLeft size={20} aria-hidden="true" />{moto.seccion === "Venta" ? "Pasar a taller" : "Pasar a ventas"}</button> : null)}
+            {canCancelWorkshopIntake && <button type="button" className="moto-profile-action moto-profile-action-danger" onClick={() => setIntakeToRemove(moto)} aria-label={"Sacar del Taller " + moto.patente}><Undo2 size={20} aria-hidden="true" />Sacar del Taller</button>}
+          </div>
         </div>
         <div className="moto-profile-hero-inner">
           <div className="moto-profile-heading">
             <h1>{moto.patente}</h1>
-            <div className="moto-profile-state" aria-label={`Estado de la moto: ${moto.estado}`}><span>Estado</span><StatusBadge status={moto.estado} /></div>
           </div>
           <div className="moto-profile-summary" aria-label="Resumen de la moto">
             <VehicleField label="Moto" value={moto.marca} />
             <VehicleField label="Modelo" value={moto.modelo} />
             <VehicleField label="Año" value={moto.anio ?? "—"} />
             <VehicleField label="Km" value={moto.kilometraje?.toLocaleString("es-AR") ?? "—"} />
+            <VehicleField label="Estado" value={<StatusBadge status={moto.estado} />} />
           </div>
-          <div className="moto-profile-actions">
-            {!moto.ingresada ? (can("motos.ingresar_taller") ? <button className="moto-profile-action moto-profile-action-primary" onClick={() => onIntake(moto.patente)}><LogIn size={20} />Ingresar moto</button> : null) : moto.seccion === "Venta" ? <button className="moto-profile-action moto-profile-action-primary" onClick={() => saleFicha ? onOpenSale(saleFicha.id) : setTab("venta")}><FileText size={20} />Abrir ficha de venta</button> : moto.seccion === "Taller" ? <button className="moto-profile-action moto-profile-action-primary" onClick={() => setTab("fichas")}><FileText size={20} />Abrir ficha taller</button> : <span className="moto-profile-note">La entrega se completa desde la ficha terminada</span>}
-            {moto.ingresada && moto.seccion && (can("motos.circuito") ? <button className="moto-profile-action" onClick={openCircuitChange}><ArrowRightLeft size={20} />{moto.seccion === "Venta" ? "Pasar a taller" : "Pasar a ventas"}</button> : null)}
-            {canCancelWorkshopIntake && <button type="button" className="moto-profile-action moto-profile-action-danger" onClick={() => setIntakeToRemove(moto)} aria-label={"Sacar del Taller " + moto.patente}><Undo2 size={20} aria-hidden="true" />Sacar del Taller</button>}
-          </div>
+          {moto.ingresada && moto.seccion !== "Venta" && moto.seccion !== "Taller" && <p className="moto-profile-note">La entrega se completa desde la ficha terminada</p>}
         </div>
       </header>
       <ConfirmModal open={photoRemoving} title="Quitar foto" body="La foto de la moto se eliminará. Podés subir otra cuando quieras." confirmLabel="Quitar foto" onClose={() => setPhotoRemoving(false)} onConfirm={removePhoto} />
@@ -442,7 +591,9 @@ export function MotoDetail({
       <div id="moto-tab-panel" className="moto-profile-content" role="tabpanel" tabIndex={0} aria-label={tabs.find((item) => item.id === tab)?.label}>
       {tab === "general" && (
         <section className="moto-profile-panel moto-profile-general">
-          <h2 className="moto-section-title">Datos del vehículo</h2>
+          <div className="moto-profile-section-band">
+            <ProfileSectionHeading title="Datos del vehículo" actions={photoActions} />
+          </div>
           <div className="moto-vehicle-layout">
             <figure className="moto-vehicle-photo">
               <div className="moto-vehicle-photo-stage" aria-busy={Boolean(photoPending)}>
@@ -458,11 +609,7 @@ export function MotoDetail({
                   </div>
                 )}
               </div>
-              <figcaption className="moto-vehicle-photo-actions">
-                {can("motos.editar") && <button type="button" className="moto-photo-action" disabled={photoBusy} onClick={() => photoInput.current?.click()}><Camera size={18} aria-hidden="true" />{photoBusy ? "Guardando foto..." : moto.imagenActualizadaAt ? "Cambiar foto" : "Subir foto"}</button>}
-                {moto.imagenActualizadaAt && can("motos.editar") && <button type="button" className="moto-photo-action" disabled={photoBusy} onClick={() => setPhotoRemoving(true)}>Quitar foto</button>}
-                <input ref={photoInput} type="file" accept="image/*,.heic,.heif" hidden aria-label="Elegir foto de la moto" onChange={(event) => void uploadPhoto(event.target.files?.[0])} />
-              </figcaption>
+              <input ref={photoInput} type="file" accept="image/*,.heic,.heif" hidden aria-label="Elegir foto de la moto" onChange={(event) => void uploadPhoto(event.target.files?.[0])} />
             </figure>
             <div className="moto-vehicle-info">
               <div className="moto-profile-fields">
@@ -483,15 +630,7 @@ export function MotoDetail({
       {tab === "client" && (
         <section className="moto-profile-panel moto-profile-client">
           <div className="moto-client-current">
-            <div className="moto-client-current-heading">
-              <h2 className="moto-section-title">Cliente actual</h2>
-              {moto.propietarioId && can("clientes.ver") && can("clientes.editar") && <button type="button" className="button secondary moto-client-edit" onClick={() => void openClientEditor()} disabled={clientEditorLoading} aria-busy={clientEditorLoading}>
-                <Pencil size={17} aria-hidden="true" />{clientEditorLoading ? "Cargando cliente…" : "Editar cliente"}
-              </button>}
-              {moto.propietarioId && !(can("clientes.ver") && can("clientes.editar")) && can("clientes.completar_datos") && <button type="button" className="button secondary moto-client-edit" onClick={() => setClientCompletionOpen(true)}>
-                <Pencil size={17} aria-hidden="true" />Completar datos
-              </button>}
-            </div>
+            <ProfileSectionHeading title="Cliente actual" actions={clientActions} className="moto-client-current-heading" />
             <div className="moto-client-grid">
               <VehicleField label="Cliente" value={client?.nombre ?? moto.propietario ?? "—"} />
               <VehicleField label="DNI" value={client?.documento || "—"} />
@@ -518,7 +657,9 @@ export function MotoDetail({
       )}
       {tab === "services" && (
         <section className="moto-profile-panel moto-profile-services">
-          <div className="moto-service-head"><h2 className="moto-section-title">Último service</h2><div className="moto-service-actions">{latestService && (can("services.editar") ? <button className="button secondary moto-service-config" onClick={() => openEditService(latestService)} aria-label="Editar último service"><Pencil size={18} />Editar último service</button> : null)}{can("motos.editar") && <button className="button secondary moto-service-config" onClick={openConfig}><Settings2 size={18} />Configurar periodos</button>}</div></div>
+          <div className="moto-profile-section-band">
+            <ProfileSectionHeading title="Service" actions={serviceActions} />
+          </div>
           <div className="moto-service-feature">
             <div className="moto-service-feature-grid">
               <VehicleField label="Fecha" value={date(latestService?.fecha ?? moto.fechaUltimoService)} />
@@ -528,7 +669,6 @@ export function MotoDetail({
             </div>
             <div className="moto-service-notes"><strong>Observaciones ↓</strong><p>{latestService?.observaciones || moto.serviceObservaciones || "Sin observaciones."}</p></div>
           </div>
-          {can("services.registrar") && <button className="moto-service-new" disabled={serviceSaving} onClick={openNewService}><Plus size={19} />Nuevo service</button>}
           <h3 className="moto-section-title moto-history-title">Historial</h3>
           <div className="moto-service-filters"><FilterBar activeCount={(serviceDesde ? 1 : 0) + (serviceHasta ? 1 : 0) + (serviceSort !== "fecha" ? 1 : 0)}>
              <label><span className="date-label">Desde</span><input type="date" value={serviceDesde} onChange={(event) => { setServiceDesde(event.target.value); setServicePage(1); }} /></label>
@@ -541,7 +681,11 @@ export function MotoDetail({
         </section>
       )}
       {tab === "fichas" && (
-        <AviantoPanel className="moto-profile-panel record-list-panel moto-profile-table ficha-profile-panel">
+        <section className="moto-profile-panel moto-profile-records">
+          <div className="moto-profile-section-band">
+            <ProfileSectionHeading title="Fichas" actions={fichaActions} />
+          </div>
+          <AviantoPanel className="record-list-panel moto-profile-table ficha-profile-panel">
            {openFicha && <article className="ficha-profile-current" aria-label={`Ficha activa ${openFicha.numero}`}>
              <h2>{openFicha.numero}</h2>
              <div className="ficha-profile-current-fields">
@@ -550,9 +694,7 @@ export function MotoDetail({
                <VehicleField label="Estado" value={<StatusBadge status={openFicha.estado} />} />
                <VehicleField label="Pago" value={<StatusBadge status={openFicha.estadoPago} />} />
              </div>
-             <button type="button" className="button primary" onClick={() => onOpenFicha(openFicha)}><Eye size={17} />Abrir ficha</button>
            </article>}
-           {can("fichas.crear") && <button className="button primary ficha-profile-new" disabled={!moto.ingresada || moto.seccion !== "Taller"} onClick={() => onNewFicha({ motoId: moto.id, clienteId: moto.propietarioId })}><Plus size={17} />Nueva ficha</button>}
            <header className="ficha-profile-history-heading"><h2>Historial de fichas</h2></header>
            <FilterBar activeCount={(fichaDesde ? 1 : 0) + (fichaHasta ? 1 : 0) + (fichaEstado ? 1 : 0) + (fichaPago ? 1 : 0) + (fichaSort !== "fechaIngreso" ? 1 : 0)}>
              <label><span className="date-label">Desde</span><input type="date" value={fichaDesde} onChange={(event) => { setFichaDesde(event.target.value); setFichaPage(1); }} /></label>
@@ -576,11 +718,15 @@ export function MotoDetail({
             }))} />
           ) : !openFicha ? <EmptyState title="Sin fichas" body="Esta moto todavía no tiene ingresos de trabajo." /> : <p className="ficha-history-empty">No hay fichas anteriores para mostrar.</p>}
           <Pagination page={fichaPage} total={fichas?.totalPages || 1} onPage={setFichaPage} />
-        </AviantoPanel>
+          </AviantoPanel>
+        </section>
       )}
       {tab === "repuestos" && (
-        <AviantoPanel className="moto-profile-panel record-list-panel moto-profile-table">
-           <div className="panel-head"><h2>Pedidos de repuestos</h2>{can("pedidos.crear") && <button className="button secondary" disabled={!moto.ingresada || moto.seccion !== "Taller"} onClick={() => onNewRepuesto({ motoId: moto.id, clienteId: moto.propietarioId })}><Plus size={17} />Nuevo pedido</button>}</div>
+        <section className="moto-profile-panel moto-profile-records">
+          <div className="moto-profile-section-band">
+            <ProfileSectionHeading title="Pedidos de repuestos" actions={repuestoActions} />
+          </div>
+          <AviantoPanel className="record-list-panel moto-profile-table">
            <FilterBar activeCount={(repuestoDesde ? 1 : 0) + (repuestoHasta ? 1 : 0) + (repuestoEstado ? 1 : 0) + (repuestoPago ? 1 : 0) + (repuestoSort !== "fecha" ? 1 : 0)}>
              <label><span className="date-label">Desde</span><input type="date" value={repuestoDesde} onChange={(event) => { setRepuestoDesde(event.target.value); setRepuestoPage(1); }} /></label>
              <label><span className="date-label">Hasta</span><input type="date" value={repuestoHasta} onChange={(event) => { setRepuestoHasta(event.target.value); setRepuestoPage(1); }} /></label>
@@ -601,7 +747,8 @@ export function MotoDetail({
             }))} />
           ) : <EmptyState title="Sin repuestos" body="Aún no hay pedidos de repuestos para esta moto." />}
           <Pagination page={repuestoPage} total={repuestos?.totalPages || 1} onPage={setRepuestoPage} />
-        </AviantoPanel>
+          </AviantoPanel>
+        </section>
       )}
       </div>
       <Dialog open={serviceOpen} title={serviceEditing ? "Editar service" : "Registrar Service"} onClose={closeService} dirty={serviceDirty}>

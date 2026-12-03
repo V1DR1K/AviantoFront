@@ -305,21 +305,13 @@
 .ficha-record-status .status > svg,
 .ficha-detail-page .detail-work-meta > .status > svg,
 .ficha-detail-page .summary-linked-order-status .status > svg,
-.ficha-payment-ledger .avianto-panel-header .status > svg,
-.moto-profile-state .status > svg { display: none; }
+.ficha-payment-ledger .avianto-panel-header .status > svg { display: none; }
 .ficha-record-status .status[data-status="en-proceso"],
-.moto-profile-state .status[data-status="en-proceso"],
 .ficha-profile-current-fields .status[data-status="en-proceso"] { background: var(--brand-white); color: var(--color-process-ink); }
-.moto-profile-state .status { background: var(--brand-white); color: var(--brand-blue); }
 .ficha-record-status .status[data-status="no-pagado"],
 .ficha-profile-current-fields .status[data-status="no-pagado"] { background: var(--brand-white); color: var(--brand-red); }
 .ficha-record-status .status[data-status="parcial"],
 .ficha-payment-ledger .avianto-panel-header .status[data-status="parcial"] { background: var(--color-work-done-soft); color: var(--color-success); }
-.moto-profile-state .status[data-status="en-venta"],
-.moto-profile-state .status[data-status="transferencia"] { background: var(--brand-white); color: var(--color-process-ink); }
-.moto-profile-state .status[data-status="vendida"],
-.moto-profile-state .status[data-status="disponible"] { background: var(--brand-white); color: var(--color-success); }
-.moto-profile-state .status[data-status="entregada"],
 .ficha-profile-current-fields .status[data-status="entregada"],
 .ficha-profile-current-fields .status[data-status="pagado"],
 .ficha-profile-current-fields .status[data-status="pago-completo"] { background: var(--brand-white); color: var(--color-success); }

@@ -1530,7 +1530,6 @@ a { text-underline-offset: 3px; }
   
   .record-detail > div { padding: 12px; }
   .record-detail dt { width: 100%; }
-  .moto-profile-state .status { color: var(--brand-blue); }
 }
 
 @media (prefers-reduced-motion: reduce) {
