@@ -55,15 +55,15 @@ const profileActionOrder: Record<ProfileActionKind, number> = {
   delete: 4,
 };
 
-function ProfileSectionActions({ title, actions }: { title: string; actions: ProfileSectionAction[] }) {
+function ProfileSectionActions({ title, actions, toolbar = false }: { title: string; actions: ProfileSectionAction[]; toolbar?: boolean }) {
   const popoverId = `moto-profile-actions-${useId().replace(/:/g, "")}`;
   const popoverRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
-  const orderedActions = [...actions].sort((left, right) => profileActionOrder[left.kind] - profileActionOrder[right.kind]);
+  const orderedActions = toolbar ? actions : [...actions].sort((left, right) => profileActionOrder[left.kind] - profileActionOrder[right.kind]);
 
   if (!orderedActions.length) return null;
 
-  if (orderedActions.length === 1) {
+  if (orderedActions.length === 1 && !toolbar) {
     const [action] = orderedActions;
     return (
       <div className="moto-profile-section-actions">
@@ -75,7 +75,7 @@ function ProfileSectionActions({ title, actions }: { title: string; actions: Pro
   }
 
   return (
-    <div className="moto-profile-section-actions">
+    <div className={`moto-profile-section-actions${toolbar ? " moto-profile-toolbar-menu" : ""}`}>
       <div className="moto-profile-actions-shell">
         <button
           type="button"
@@ -83,12 +83,7 @@ function ProfileSectionActions({ title, actions }: { title: string; actions: Pro
           aria-label={`Acciones de ${title}`}
           aria-controls={popoverId}
           aria-expanded={expanded}
-          onClick={() => {
-            const popover = popoverRef.current;
-            if (!popover) return;
-            if (popover.matches(":popover-open")) popover.hidePopover();
-            else popover.showPopover();
-          }}
+          popoverTarget={popoverId}
         >
           <Menu size={19} aria-hidden="true" />
           <span>Acciones</span>
@@ -558,19 +553,20 @@ export function MotoDetail({
     onClick: () => onNewRepuesto({ motoId: moto.id, clienteId: moto.propietarioId }),
     disabled: !moto.ingresada || moto.seccion !== "Taller",
   }] : [];
+  const toolbarActions: ProfileSectionAction[] = [
+    ...(can("motos.editar") ? [{ label: profileEditorLoading ? "Cargando…" : "Editar perfil", icon: <Pencil size={18} aria-hidden="true" />, kind: "edit" as const, onClick: () => void openProfileEditor(), disabled: profileEditorLoading, busy: profileEditorLoading }] : []),
+    ...(!moto.ingresada && can("motos.ingresar_taller") ? [{ label: "Ingresar moto", icon: <LogIn size={20} aria-hidden="true" />, kind: "create" as const, onClick: () => onIntake(moto.patente) }] : []),
+    ...(moto.ingresada && moto.seccion === "Venta" ? [{ label: "Abrir ficha de venta", icon: <FileText size={20} aria-hidden="true" />, kind: "view" as const, onClick: () => saleFicha ? onOpenSale(saleFicha.id) : setTab("venta") }] : []),
+    ...(moto.ingresada && moto.seccion === "Taller" ? [{ label: "Abrir ficha taller", icon: <FileText size={20} aria-hidden="true" />, kind: "view" as const, onClick: () => setTab("fichas") }] : []),
+    ...(moto.ingresada && moto.seccion && can("motos.circuito") ? [{ label: moto.seccion === "Venta" ? "Pasar a taller" : "Pasar a ventas", icon: <ArrowRightLeft size={20} aria-hidden="true" />, kind: "settings" as const, onClick: openCircuitChange }] : []),
+    ...(canCancelWorkshopIntake ? [{ label: "Sacar del Taller", icon: <Undo2 size={20} aria-hidden="true" />, kind: "delete" as const, onClick: () => setIntakeToRemove(moto) }] : []),
+  ];
   return (
     <div className="page avianto-detail-page">
       <header className="moto-profile-hero">
         <div className="moto-profile-toolbar">
           <button type="button" className="moto-profile-back" onClick={onBack}><span aria-hidden="true">←</span> Volver a perfiles</button>
-          <div className="moto-profile-toolbar-actions">
-            {can("motos.editar") && <button type="button" className="moto-profile-action moto-profile-edit" onClick={() => void openProfileEditor()} disabled={profileEditorLoading} aria-busy={profileEditorLoading}>
-              <Pencil size={18} aria-hidden="true" />{profileEditorLoading ? "Cargando…" : "Editar perfil"}
-            </button>}
-            {!moto.ingresada ? (can("motos.ingresar_taller") ? <button type="button" className="moto-profile-action moto-profile-action-primary" onClick={() => onIntake(moto.patente)}><LogIn size={20} aria-hidden="true" />Ingresar moto</button> : null) : moto.seccion === "Venta" ? <button type="button" className="moto-profile-action moto-profile-action-primary" onClick={() => saleFicha ? onOpenSale(saleFicha.id) : setTab("venta")}><FileText size={20} aria-hidden="true" />Abrir ficha de venta</button> : moto.seccion === "Taller" ? <button type="button" className="moto-profile-action moto-profile-action-primary" onClick={() => setTab("fichas")}><FileText size={20} aria-hidden="true" />Abrir ficha taller</button> : null}
-            {moto.ingresada && moto.seccion && (can("motos.circuito") ? <button type="button" className="moto-profile-action" onClick={openCircuitChange}><ArrowRightLeft size={20} aria-hidden="true" />{moto.seccion === "Venta" ? "Pasar a taller" : "Pasar a ventas"}</button> : null)}
-            {canCancelWorkshopIntake && <button type="button" className="moto-profile-action moto-profile-action-danger" onClick={() => setIntakeToRemove(moto)} aria-label={"Sacar del Taller " + moto.patente}><Undo2 size={20} aria-hidden="true" />Sacar del Taller</button>}
-          </div>
+          <ProfileSectionActions title="perfil" actions={toolbarActions} toolbar />
         </div>
         <div className="moto-profile-hero-inner">
           <div className="moto-profile-heading">
@@ -810,7 +806,18 @@ export function MotoDetail({
         open={clientCompletionOpen}
         onClose={() => setClientCompletionOpen(false)}
         onSaved={(updated: ClientCompletionResponse) => {
-          setClient((current) => current ? { ...current, ...updated } : current);
+          setClient((current) => {
+            if (!current) return current;
+            const merged = { ...current, ...updated };
+            return {
+              ...merged,
+              documento: merged.documento ?? "",
+              telefono: merged.telefono ?? undefined,
+              email: merged.email ?? undefined,
+              direccion: merged.direccion ?? undefined,
+              observaciones: merged.observaciones ?? undefined,
+            };
+          });
           setMoto((current) => current ? { ...current, propietario: updated.nombre } : current);
           notify("Datos del cliente actualizados.");
         }}

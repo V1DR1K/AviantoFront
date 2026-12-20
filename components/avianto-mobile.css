@@ -159,6 +159,11 @@ body main.login-page .login-card .button.primary { background: var(--brand-white
 .moto-profile-section-action.is-delete { border-color: var(--color-danger-border); color: var(--color-danger); }
 .moto-profile-actions-shell { position: relative; display: flex; min-inline-size: 0; }
 .moto-profile-actions-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 126px; min-height: 48px; white-space: nowrap; }
+.moto-profile-toolbar-menu { width: auto; margin-inline-start: auto; }
+.moto-profile-toolbar-menu .moto-profile-actions-trigger { width: auto; min-height: 44px; border: 1px solid var(--brand-white); background: transparent; color: var(--brand-white); }
+.moto-profile-toolbar-menu .moto-profile-actions-trigger:hover,
+.moto-profile-toolbar-menu .moto-profile-actions-trigger[aria-expanded="true"] { background: rgb(255 255 255 / .12); }
+.moto-profile-toolbar-menu .moto-profile-actions-trigger:focus-visible { outline: 2px solid var(--brand-white); outline-offset: 3px; }
 .moto-profile-actions-popover { position: fixed; inset: auto; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; width: min(380px, calc(100vw - 24px)); max-height: min(70dvh, 480px); overflow: auto; margin: 0; padding: 8px; border: 1px solid var(--color-border-strong); border-radius: 16px; background: var(--brand-white); color: var(--brand-blue); box-shadow: 0 18px 52px rgb(18 24 62 / .28); transform: translateX(-50%); }
 .moto-profile-actions-list { display: grid; gap: 4px; }
 .moto-profile-menu-action { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 14px; border: 0; border-radius: 10px; background: transparent; color: var(--brand-blue); font: inherit; font-weight: 700; text-align: start; }
@@ -342,4 +347,43 @@ body main.login-page .login-card .button.primary { background: var(--brand-white
   .moto-profile-section-action { width: 100%; min-inline-size: 0; min-height: 44px; }
   .moto-profile-actions-shell { width: 100%; }
   .moto-profile-actions-trigger { width: 100%; min-height: 44px; }
+}
+
+/* Perfil de moto: resumen, pestañas y tarjetas independientes. */
+.avianto-detail-page .moto-profile-hero { border-radius: var(--radius-surface); }
+.avianto-detail-page .moto-profile-heading { justify-content: center; }
+.moto-profile-toolbar .moto-profile-toolbar-menu { display: flex; flex: 0 0 auto; width: auto; margin-inline-start: auto; }
+.moto-profile-toolbar .moto-profile-actions-shell { width: auto; }
+.avianto-detail-page .moto-profile-hero h1 { text-align: center; }
+.avianto-detail-page > .avianto-tabs { margin-block-start: 16px; border: 1px solid var(--color-border); border-radius: var(--radius-surface); }
+.avianto-detail-page .moto-profile-content { margin-block-start: 16px; padding: 0; min-height: 0; background: transparent; box-shadow: none; border-radius: 0; }
+.avianto-detail-page .moto-profile-panel { width: 100%; }
+.avianto-detail-page .moto-profile-general,
+.avianto-detail-page .moto-profile-services,
+.avianto-detail-page .moto-profile-records,
+.avianto-detail-page .sale-profile-entry,
+.avianto-detail-page .moto-client-current,
+.avianto-detail-page .moto-transfer-history {
+  padding: clamp(16px, 3cqi, 32px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--brand-white);
+  box-shadow: var(--shadow-document);
+}
+.avianto-detail-page .moto-profile-section-band,
+.avianto-detail-page .moto-profile-general .moto-profile-section-band,
+.avianto-detail-page .moto-profile-services .moto-profile-section-band,
+.avianto-detail-page .moto-profile-records .moto-profile-section-band {
+  margin: 0 0 20px;
+  padding: 0;
+  background: transparent;
+  color: var(--brand-blue);
+}
+.avianto-detail-page .moto-client-current { margin: 0; }
+.avianto-detail-page .moto-profile-section-heading { width: 100%; }
+.avianto-detail-page .moto-section-title { border-color: var(--color-border); }
+.avianto-detail-page .moto-profile-toolbar-menu .moto-profile-actions-trigger:hover,
+.avianto-detail-page .moto-profile-toolbar-menu .moto-profile-actions-trigger[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--brand-blue) 78%, black);
+  color: var(--brand-white);
 }
