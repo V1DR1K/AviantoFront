@@ -70,7 +70,11 @@ Todos los paths siguientes incluyen el prefijo `/api`.
 - `/clientes/{id}`, `/motovehiculos/{id}`, `/fichas/{id}`, `/fichas/{id}/trabajos/{trabajoId}`, `/repuestos/{id}`, `/repuestos/{id}/items/{itemId}`.
 - Configuración: `/configuracion/trabajos/{id}`, `/configuracion/controles/{id}`, `/configuracion/ventas/checklist/{id}`, `/configuracion/marcas-moto/{id}`, `/configuracion/categorias/{id}`, `/configuracion/usuarios/{id}`.
 
-`DELETE /fichas/{id}` requiere `fichas.eliminar` y realiza una baja lógica en cualquier estado, sin límite de siete días ni bloqueo por pagos. La ficha y sus pagos se conservan. `POST /fichas/{id}/restaurar` requiere el mismo permiso y responde `204`; para fichas que vuelven a abrir el Taller, solo se recupera si la moto continúa activa en Taller, entregada y sin otra ficha abierta. `GET /fichas?includeDeleted=true` incluye las eliminadas; `GET /fichas?estado=Eliminadas` devuelve solo esas fichas. `FichaResponse.eliminada` indica si tiene baja lógica.
+La edición y la baja mantienen permisos independientes. Antes de la entrega no hay vencimiento temporal. Al marcar la ficha como Entregada, el servidor fija `FichaResponse.fechaCierre` en el instante de entrega más 360 horas. Desde ese límite inclusive ambas operaciones devuelven 409 salvo para Administración. Editar una entregada no reabre el taller ni reinicia el plazo. Las demás restricciones por estado se mantienen.
+
+`fechaCierre` admite null. Para entregas históricas se toma la última auditoría de entrega o, si falta, el inicio del día de entrega en Buenos Aires. Una entregada sin ambas referencias queda sin cierre verificable y solo Administración puede editarla o darla de baja.
+
+`DELETE /fichas/{id}` requiere `fichas.eliminar` y realiza una baja lógica en cualquier estado, sin bloqueo por pagos y con el mismo plazo que la edición. La ficha y sus pagos se conservan. `POST /fichas/{id}/restaurar` requiere el mismo permiso y responde `204`; para fichas que vuelven a abrir el Taller, solo se recupera si la moto continúa activa en Taller, entregada y sin otra ficha abierta. `GET /fichas?includeDeleted=true` incluye las eliminadas; `GET /fichas?estado=Eliminadas` devuelve solo esas fichas. `FichaResponse.eliminada` indica si tiene baja lógica.
 
 `GET /transferencias` es un registro de solo lectura creado por el flujo de venta; no tiene endpoints genéricos de alta, edición o baja. Las fichas de venta se completan desde `/ventas/{id}/completar`; `/motovehiculos/{id}/venta/completar` sigue disponible por compatibilidad.
 

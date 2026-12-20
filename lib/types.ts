@@ -230,7 +230,7 @@ export interface FichaResponse {
   montoCobrado: number;
   saldoPendiente: number;
   creadoEn: string;
-  fechaCierre: string;
+  fechaCierre: string | null;
   eliminada: boolean;
   trabajos: FichaTrabajoResponse[];
   fotos: PhotoResponse[];

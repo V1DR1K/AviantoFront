@@ -1,5 +1,6 @@
 "use client";
 
+import { plazoFicha } from "../lib/ficha-plazo";
 import { useEffect, useId, useRef, useState } from "react";
 import { usePermission } from "./permissions-context";
 import type { ReactNode } from "react";
@@ -250,6 +251,7 @@ export function VentasView({
 }
 
 export function FichasView({
+  isAdministrator,
   onNewOrder,
   onSelect,
   onOpenMoto,
@@ -257,6 +259,7 @@ export function FichasView({
   onDelete,
   notify,
 }: {
+  isAdministrator: boolean;
   onNewOrder: () => void;
   onSelect: (ficha: FichaResponse) => void;
   onOpenMoto: (id: string) => void;
@@ -380,13 +383,9 @@ export function FichasView({
            }))} />
          ) : pendingMotos ? <EmptyState title="Sin motos ingresadas" body="No hay motos en Taller pendientes de ficha." /> : <LoadingState label="Cargando motos..." /> : !result ? <LoadingState label="Cargando fichas..." /> : result.content.length ? (
           <AviantoRecordList label="Fichas de trabajo" records={result.content.map((ficha) => {
-            const editable = ficha.estado === "Pendiente" || ficha.estado === "En proceso";
-            const withinEditWindow = Date.parse(ficha.fechaCierre) > Date.now();
-            const editUnavailableReason = !editable
-              ? `La ficha está ${ficha.estado}. Solo se puede editar cuando está Pendiente o En proceso.`
-              : !withinEditWindow
-                ? `Venció el plazo de edición de 7 días${ficha.fechaCierre ? ` el ${new Date(ficha.fechaCierre).toLocaleString("es-AR")}` : ""}. La baja lógica requiere un permiso independiente y no vence con este plazo.`
-                : null;
+            const plazo = plazoFicha(ficha, isAdministrator);
+            const editUnavailableReason = ["Pendiente", "En proceso", "Entregada"].includes(ficha.estado)
+              ? plazo : `La ficha está ${ficha.estado}. No se puede editar en este estado.`;
             return { id: ficha.id, title: ficha.numero, label: "Ficha", fields: [
               { label: "Moto", value: <>{ficha.moto}<small>{ficha.patente}</small></>, wide: true },
               { label: "Cliente", value: ficha.cliente, wide: true },
@@ -399,7 +398,7 @@ export function FichasView({
               {can("fichas.editar") && <button type="button" className={`text-button secondary${editUnavailableReason ? " action-unavailable" : ""}`} onClick={() => editUnavailableReason
                 ? setActionNotice({ title: "Editar ficha", reason: editUnavailableReason, nextStep: "Abrí la ficha para consultar el estado y las acciones que siguen disponibles.", actionLabel: "Abrir ficha", onAction: () => onSelect(ficha) })
                 : onEdit(ficha)} aria-label={`Editar ficha ${ficha.numero}`}><Edit3 size={17} />Editar</button>}
-              {can("fichas.eliminar") && <button type="button" className="text-button danger-action" onClick={() => onDelete(ficha)} aria-label={`Eliminar ficha ${ficha.numero}`}><Trash2 size={17} />Eliminar</button>}
+              {can("fichas.eliminar") && <button type="button" className="text-button danger-action" disabled={!!plazo} title={plazo ?? undefined} onClick={() => onDelete(ficha)} aria-label={`Eliminar ficha ${ficha.numero}`}><Trash2 size={17} />Eliminar</button>}
             </> };
           })} />
         ) : (
@@ -738,12 +737,8 @@ export function FichaDetail({
     await update(`/fichas/${fichaKey}/trabajos/${item.id}/estado`, { estado: "Realizado" }, `item-${item.id}`, "Trabajo actualizado.");
   };
   const current = ficha.estado;
-  const withinEditWindow = Date.parse(ficha.fechaCierre) > Date.now();
-  const editBlockReason = current !== "Pendiente" && current !== "En proceso"
-    ? `La ficha está ${current}. Solo se puede editar cuando está Pendiente o En proceso.`
-    : !withinEditWindow
-      ? `Venció el plazo de 7 días para editar esta ficha${ficha.fechaCierre ? ` el ${new Date(ficha.fechaCierre).toLocaleString("es-AR")}` : ""}.`
-      : null;
+  const editBlockReason = ["Pendiente", "En proceso", "Entregada"].includes(current)
+    ? plazoFicha(ficha, isAdministrator) : `La ficha está ${current}. No se puede editar en este estado.`;
   const vehicle = splitVehicleName(ficha.moto);
   const subtotalTrabajos = ficha.trabajos.filter((item) => item.estadoTrabajo !== "Cancelado").reduce((sum, item) => sum + item.subtotal, 0);
   const subtotalDespuesDescuento = Math.max(0, subtotalTrabajos - ficha.descuentoGlobal);
@@ -819,7 +814,7 @@ export function FichaDetail({
           <StatusBadge status={ficha.estado} />
           <StatusBadge status={ficha.estadoPago} />
         </div>
-        <p className="muted">{withinEditWindow ? "Plazo de edición hasta" : "Plazo de edición vencido el"} {new Date(ficha.fechaCierre).toLocaleString("es-AR")}. La baja lógica requiere un permiso independiente y no vence con este plazo.</p>
+        <p className="muted">{isAdministrator ? "Administración puede editar y eliminar sin límite de tiempo." : current !== "Entregada" ? "El plazo de 15 días para editar o eliminar empieza al marcar la entrega." : editBlockReason ?? (ficha.fechaCierre && `Podés editar o eliminar con el permiso correspondiente hasta el ${new Date(ficha.fechaCierre).toLocaleString("es-AR")}.`)}</p>
         <div className="ficha-record-actions">
           {can("fichas.editar") && <button type="button" className={`ficha-icon-button is-ghost${editBlockReason ? " action-unavailable" : ""}`} onClick={() => editBlockReason
             ? setActionNotice({ title: "Editar ficha", reason: editBlockReason, nextStep: "La ficha queda disponible para consulta. Abrí el detalle para revisar las acciones que permite su estado." })

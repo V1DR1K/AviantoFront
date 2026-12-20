@@ -1,5 +1,6 @@
 "use client";
 
+import { plazoFicha } from "../lib/ficha-plazo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePermission } from "./permissions-context";
 import { Camera, Check, Plus, Save, X } from "lucide-react";
@@ -94,12 +95,14 @@ function ExistingPhoto({ photo }: { photo: PhotoResponse }) {
 }
 
 export function FichaForm({
+  isAdministrator,
   onClose,
   onSave,
   fichaKey,
   initialMotoId,
   notify,
 }: {
+  isAdministrator: boolean;
   onClose: () => void;
   onSave: (ficha: FichaResponse) => void;
   fichaKey?: string | null;
@@ -113,9 +116,10 @@ export function FichaForm({
   const [persistedFichaId, setPersistedFichaId] = useState<string | null>(fichaKey ?? null);
   const [baseline, setBaseline] = useState<string | null>(null);
   const [loadedEstado, setLoadedEstado] = useState<string | null>(null);
-  const [withinEditWindow, setWithinEditWindow] = useState(!fichaKey);
+  const [plazo, setPlazo] = useState<string | null>(null);
+  const withinEditWindow = !plazo;
   const editable =
-    !editing || ((loadedEstado === "Pendiente" || loadedEstado === "En proceso") && withinEditWindow);
+    !editing || ((loadedEstado === "Pendiente" || loadedEstado === "En proceso" || loadedEstado === "Entregada") && withinEditWindow);
   const [currentVehicle, setCurrentVehicle] = useState<MotovehiculoResponse | null>(null);
   const [fechaIngreso, setFechaIngreso] = useState(today());
   const [fechaEntregaEstimada, setFechaEntregaEstimada] = useState("");
@@ -192,7 +196,7 @@ export function FichaForm({
       .then((ficha) => {
         void api<MotovehiculoResponse>(`/motovehiculos/${ficha.motoId}`, { signal: controller.signal }).then(setCurrentVehicle).catch(() => undefined);
         setLoadedEstado(ficha.estado);
-        setWithinEditWindow(Date.parse(ficha.fechaCierre) > Date.now());
+        setPlazo(plazoFicha(ficha, isAdministrator));
         setFechaIngreso(ficha.fechaIngreso.slice(0, 10) || today());
         setFechaEntregaEstimada(ficha.fechaEntregaEstimada ?? "");
         setKilometrajeIngreso(
@@ -233,7 +237,7 @@ export function FichaForm({
       })
       .catch((reason) => { if (!controller.signal.aborted) notify(reason instanceof Error ? reason.message : "No se pudo cargar la ficha.", "error"); });
     return () => controller.abort();
-  }, [fichaKey, notify]);
+  }, [fichaKey, notify, isAdministrator]);
   useEffect(() => {
     if (!fichaKey) return;
     const controller = new AbortController();
@@ -415,8 +419,8 @@ export function FichaForm({
   const formActionNotice = (action: string): ActionNotice | null => {
     if (!editing) return null;
     if (!loadedEstado) return { title: action, reason: "La ficha todavía se está cargando.", nextStep: "Esperá a que termine la carga y volvé a intentar." };
-    if (!withinEditWindow) return { title: action, reason: "Venció el plazo de 7 días para editar esta ficha.", nextStep: "Cerrá el formulario para volver a la ficha en modo consulta. El sistema no permite extender este plazo desde acá." };
-    if (loadedEstado !== "Pendiente" && loadedEstado !== "En proceso") return { title: action, reason: `La ficha está ${loadedEstado}. Solo se pueden modificar fichas Pendientes o En proceso.`, nextStep: "Cerrá el formulario y consultá el detalle para ver las acciones disponibles en este estado." };
+    if (plazo) return { title: action, reason: plazo, nextStep: "Cerrá el formulario para volver a la ficha en modo consulta. El sistema no permite extender este plazo desde acá." };
+    if (loadedEstado !== "Pendiente" && loadedEstado !== "En proceso" && loadedEstado !== "Entregada") return { title: action, reason: `La ficha está ${loadedEstado}. No se puede editar en este estado.`, nextStep: "Cerrá el formulario y consultá el detalle para ver las acciones disponibles en este estado." };
     return null;
   };
   const tryFormAction = (action: string, run: () => void) => {
@@ -525,8 +529,8 @@ export function FichaForm({
       {editing && !editable && (
         <p className="form-notice" role="status">
           {withinEditWindow
-            ? `Esta ficha ya está en "${loadedEstado}". Solo se pueden editar fichas en "Pendiente" o "En proceso".`
-            : "Venció el plazo de 7 días para editar esta ficha."}
+            ? `Esta ficha ya está en "${loadedEstado}". No se puede editar en este estado.`
+            : plazo}
         </p>
       )}
         <div className="form-layout ficha-form-layout">
@@ -557,7 +561,7 @@ export function FichaForm({
                </div>
                <div className="ficha-moto-field">
                  <label htmlFor="ficha-kilometraje-ingreso">Kilometraje ingreso</label>
-                 <small id="kilometraje-ingreso-help">Debe ser igual o mayor al kilometraje actual registrado.</small>
+                 <small id="kilometraje-ingreso-help">{loadedEstado === "Entregada" ? "Este dato histórico no modifica el kilometraje actual." : "Debe ser igual o mayor al kilometraje actual registrado."}</small>
                  <input id="ficha-kilometraje-ingreso" type="text" inputMode="numeric" value={integerInput(kilometrajeIngreso)} disabled={!editable || !hasFormPermission} onChange={(event) => setKilometrajeIngreso(event.target.value)} placeholder="KM al ingresar" aria-describedby="kilometraje-ingreso-help" />
                </div>
              </div>
