@@ -293,12 +293,21 @@ export function MotoDetail({
       method: "PUT",
       body: JSON.stringify({
         ...values,
+        clienteId: values.propietarioId,
         anio: values.anio ? parseIntegerInput(values.anio) : null,
         kilometraje: values.kilometraje ? parseIntegerInput(values.kilometraje) : null,
       }),
     });
     setMoto(updated);
     setProfileEditorOpen(false);
+    if (updated.propietarioId !== moto.propietarioId) {
+      // El dueño corregido también cambia en el cliente, las fichas y los pedidos de la moto.
+      setClient(null);
+      load();
+      loadFichas();
+      loadRepuestos();
+      loadNext();
+    }
     notify("Perfil actualizado.");
   };
 
@@ -499,6 +508,7 @@ export function MotoDetail({
   const serviceHistory = servicePage === 1 ? services?.content.slice(1) ?? [] : services?.content ?? [];
   const serviceInterval = moto.kmServicePeriodo ?? null;
   const motoProfileFields: AbmField[] = [
+    ...(can("clientes.ver") ? [{ key: "propietarioId", label: "Cliente", type: "owner" as const, currentLabel: moto.propietario }] : []),
     { key: "marcaId", label: "Marca", type: "select", options: brands.map((brand) => ({ value: brand.id, label: brand.nombre })), required: true },
     { key: "modelo", label: "Modelo", required: true },
     { key: "patente", label: "Dominio", required: true },

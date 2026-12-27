@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { OwnerPicker } from "./owner-picker";
+import { usePermission } from "../permissions-context";
 import { Dialog, SelectField, type SelectOption } from "../ui";
 import { integerInput, parseIntegerInput, priceInput, yearInput } from "../../lib/format";
 import type { ClienteResponse, MarcaMotoResponse } from "../../lib/types";
@@ -8,11 +10,13 @@ import type { ClienteResponse, MarcaMotoResponse } from "../../lib/types";
 export type AbmField = {
   key: string;
   label: string;
-  type?: "text" | "email" | "tel" | "password" | "number" | "currency" | "textarea" | "select";
+  type?: "text" | "email" | "tel" | "password" | "number" | "currency" | "textarea" | "select" | "owner";
   options?: readonly SelectOption[];
   required?: boolean;
   readOnly?: boolean;
   wide?: boolean;
+  /** Para type "owner": nombre del dueño cargado actualmente. */
+  currentLabel?: string | null;
   min?: number;
   max?: number;
 };
@@ -54,6 +58,8 @@ export function AbmFormModal({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving) return;
+    const missingOwner = fields.find((field) => field.type === "owner" && initial[field.key] && !valueFor(field));
+    if (missingOwner) { onError?.("Seleccioná un cliente de la lista."); return; }
     setSaving(true);
     try {
       await onSubmit(Object.fromEntries(fields.map((field) => [field.key, field.type === "number" && valueFor(field).trim() ? String(parseIntegerInput(valueFor(field))) : valueFor(field)])));
@@ -76,7 +82,15 @@ export function AbmFormModal({
         className="record-form modal-grid"
         onSubmit={(event) => void submit(event)}
       >
-        {fields.map((field) => (
+        {fields.map((field) => field.type === "owner" ? (
+          <OwnerPicker
+            key={field.key}
+            label={field.label}
+            currentLabel={field.currentLabel}
+            initialId={String(initial[field.key] ?? "")}
+            onChange={(clienteId) => setValues((current) => ({ ...current, [field.key]: clienteId }))}
+          />
+        ) : (
           <label
             key={field.key}
             className={
@@ -159,6 +173,8 @@ export function VehicleAbmModal({
   onError?: (message: string) => void;
 }) {
   const lockedClient = Boolean(clientId);
+  const can = usePermission();
+  const canSearchClients = !lockedClient && can("clientes.ver");
   return (
     <AbmFormModal
       open={open}
@@ -172,7 +188,7 @@ export function VehicleAbmModal({
       onSubmit={onSubmit}
       onError={onError}
       fields={[
-        {
+        mode === "modificar" && canSearchClients ? { key: "clienteId", label: "Cliente", type: "owner", currentLabel: String(initialValues?.cliente ?? ""), wide: true } : {
           key: "clienteId",
           label: "Cliente",
           type: "select",

@@ -321,6 +321,17 @@ textarea:focus-visible {
   color: inherit;
   font-size: 13px;
 }
+/* El selector de dueño vive dentro de formularios cuyo estilo de input no debe duplicar el borde. */
+.record-form .intake-client-picker {
+  color: var(--navy);
+}
+.record-form .intake-client-picker .autocomplete-field > input {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: 0;
+}
 .autocomplete-empty-action {
   display: inline-flex;
   align-items: center;
