@@ -1,7 +1,23 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { paymentAmount } from "../lib/format";
+import type { FichaCurrencyTotals } from "../lib/ficha-budget";
+import { foreignMoney, paymentAmount } from "../lib/format";
+
+export function BudgetTotals({ totalPresupuesto, totalesPorMoneda, className }: {
+  totalPresupuesto: number;
+  totalesPorMoneda?: FichaCurrencyTotals;
+  className: string;
+}) {
+  if (!totalesPorMoneda) return <div className={className}><span>Total presupuesto</span><strong>{paymentAmount(totalPresupuesto)}</strong></div>;
+  return (
+    <div className="budget-currency-totals">
+      <div className={className}><span>Total en pesos</span><strong>{paymentAmount(totalesPorMoneda.pesos)}</strong></div>
+      <div className={className}><span>Total en dólares</span><strong>{foreignMoney(totalesPorMoneda.dolares)}</strong></div>
+      <p className="budget-currency-converted">Todo convertido a pesos: <strong>{paymentAmount(totalPresupuesto)}</strong></p>
+    </div>
+  );
+}
 
 export function BudgetBreakdown({
   subtotalTrabajos,
@@ -10,6 +26,7 @@ export function BudgetBreakdown({
   baseImponibleTrabajos,
   iva,
   totalPresupuesto,
+  totalesPorMoneda,
   descuentoControl,
   descuentoGlobalError,
   montoCobradoPresupuesto,
@@ -23,6 +40,7 @@ export function BudgetBreakdown({
   baseImponibleTrabajos?: number;
   iva: number;
   totalPresupuesto: number;
+  totalesPorMoneda?: FichaCurrencyTotals;
   descuentoControl?: ReactNode;
   descuentoGlobalError?: string;
   montoCobradoPresupuesto?: number;
@@ -42,7 +60,7 @@ export function BudgetBreakdown({
         <div className="budget-breakdown-row budget-subtotal"><span>Subtotal</span><strong>{paymentAmount(subtotal)}</strong></div>
         {iva > 0 && <div className="budget-breakdown-row"><span>IVA 21%</span><strong>{paymentAmount(iva)}</strong></div>}
       </div>
-      {showTotal && <div className="budget-total total"><span>Total presupuesto</span><strong>{paymentAmount(totalPresupuesto)}</strong></div>}
+      {showTotal && <BudgetTotals className="budget-total total" totalPresupuesto={totalPresupuesto} totalesPorMoneda={totalesPorMoneda} />}
       {showPaymentBalance && montoCobradoPresupuesto !== undefined && saldoPendientePresupuesto !== undefined && (
         <div className="budget-payment-balance" aria-label="Saldo combinado de ficha y repuestos">
           <div><span>Cobrado (ficha + repuestos)</span><strong>{paymentAmount(montoCobradoPresupuesto)}</strong></div>

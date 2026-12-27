@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  calculateCurrencyTotals,
   calculateFichaBudget,
   calculateUnitDiscount,
   normalizeDiscountPercentage,
@@ -55,4 +56,18 @@ test("global discount cannot exceed active work subtotal", () => {
   assert.equal(budget.subtotalTrabajos, 1000);
   assert.equal(budget.descuentoGlobalValido, false);
   assert.equal(budget.totalFicha, 0);
+});
+
+test("budget keeps separate totals for peso and dollar lines", () => {
+  const trabajos = [
+    { monedaOrigen: "ARS", precioUnitario: 100000, descuento: 0 },
+    { monedaOrigen: "USD", precioUnitario: 100000, descuento: 0, precioOrigen: 100, descuentoOrigen: 0 },
+    { monedaOrigen: "USD", precioUnitario: 50000, descuento: 0, precioOrigen: 50, descuentoOrigen: 0, estadoTrabajo: "Cancelado" },
+  ];
+  const input = { trabajos, descuentoGlobal: 20000, iva: true, totalRepuestos: 12000 };
+
+  assert.deepEqual(calculateCurrencyTotals(input), { pesos: 120900, dolares: 108.9 });
+  // Con la cotización de la línea (1000), ambos contadores suman el total general.
+  assert.equal(120900 + 108.9 * 1000, calculateFichaBudget(input).totalPresupuesto);
+  assert.equal(calculateCurrencyTotals({ ...input, trabajos: trabajos.slice(0, 1) }), null);
 });

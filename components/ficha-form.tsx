@@ -8,7 +8,7 @@ import { api, objectUrl } from "../lib/api";
 import { foreignMoney, integerInput, money, parseIntegerInput, parsePrice, paymentAmount, priceDraft, priceInput, roundMoney } from "../lib/format";
 import { todayInAr } from "../lib/dates";
 import { normalizeSearchText } from "../lib/search";
-import { calculateFichaBudget, calculateUnitDiscount, normalizeDiscountPercentage, percentageFromDiscount } from "../lib/ficha-budget";
+import { calculateCurrencyTotals, calculateFichaBudget, calculateUnitDiscount, normalizeDiscountPercentage, percentageFromDiscount } from "../lib/ficha-budget";
 import type {
   FichaRequest,
   FichaResponse,
@@ -19,7 +19,7 @@ import type {
   TrabajoCatalogoResponse,
 } from "../lib/types";
 import { ActionNoticeDialog, ConfirmModal, StatusBadge, type ActionNotice, type Notify } from "./ui";
-import { BudgetBreakdown } from "./budget-breakdown";
+import { BudgetBreakdown, BudgetTotals } from "./budget-breakdown";
 import { AviantoPageHeader, StickyActionBar } from "./avianto-layout";
 
 type Line = {
@@ -334,6 +334,7 @@ export function FichaForm({
     [trabajos, descuentoGlobal, iva, repuestosTotal],
   );
   const { subtotalTrabajos: subtotal, ivaTotal: ivaVal, totalPresupuesto } = budget;
+  const totalesPorMoneda = calculateCurrencyTotals({ trabajos, descuentoGlobal, iva, totalRepuestos: repuestosTotal });
   const descuentoGlobalExcedeSubtotal = !budget.descuentoGlobalValido;
   const hasDraftContent =
     trabajos.length > 0 ||
@@ -773,6 +774,7 @@ export function FichaForm({
               baseImponibleTrabajos={budget.baseImponibleTrabajos}
               iva={ivaVal}
               totalPresupuesto={totalPresupuesto}
+              totalesPorMoneda={totalesPorMoneda}
               descuentoGlobalError={descuentoGlobalExcedeSubtotal ? "El descuento supera el subtotal de trabajos activos." : undefined}
               descuentoControl={<input className="ficha-budget-global-discount" type="text" inputMode="decimal" aria-label="Descuento global en pesos" aria-invalid={descuentoGlobalExcedeSubtotal} aria-describedby={descuentoGlobalExcedeSubtotal ? "budget-global-discount-error" : undefined} value={globalDiscountDraft ?? priceInput(descuentoGlobal)} disabled={!editable || !hasFormPermission} onFocus={() => setGlobalDiscountDraft(priceDraft(descuentoGlobal))} onChange={(event) => { const value = event.target.value; const parsed = parsePrice(value); const capped = roundMoney(Math.min(subtotal, Math.max(0, parsed))); setGlobalDiscountDraft(parsed > subtotal ? String(capped) : value); setDescuentoGlobal(capped); }} onBlur={() => setGlobalDiscountDraft(null)} />}
             />
@@ -883,7 +885,7 @@ export function FichaForm({
               </article>
             ))}</div> : <p className="summary-empty">Los pedidos de repuestos aparecerán aquí cuando se vinculen a esta ficha.</p>}
           </section>
-          <div className="ficha-summary-total"><span>Total presupuesto</span><strong>{paymentAmount(totalPresupuesto)}</strong></div>
+          <BudgetTotals className="ficha-summary-total" totalPresupuesto={totalPresupuesto} totalesPorMoneda={totalesPorMoneda} />
           {hasFormPermission && <button
             className={`button primary large${editable ? "" : " action-unavailable"}`}
             disabled={saving}

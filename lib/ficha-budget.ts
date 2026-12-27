@@ -63,3 +63,50 @@ export function calculateFichaBudget({
     descuentoGlobalValido,
   };
 }
+
+export type FichaBudgetCurrencyLine = FichaBudgetLine & {
+  monedaOrigen?: "ARS" | "USD";
+  precioOrigen?: number | null;
+  descuentoOrigen?: number | null;
+};
+
+/**
+ * Separa el presupuesto según la moneda en la que se anotó cada trabajo. Devuelve null si no hay
+ * trabajos activos en dólares. El descuento global (en pesos) se reparte en proporción entre ambas
+ * monedas y el IVA se aplica a cada una; los repuestos se anotan en pesos.
+ */
+export function calculateCurrencyTotals({
+  trabajos,
+  descuentoGlobal,
+  iva,
+  totalRepuestos,
+}: {
+  trabajos: FichaBudgetCurrencyLine[];
+  descuentoGlobal: number;
+  iva: boolean;
+  totalRepuestos: number;
+}) {
+  const activos = trabajos.filter((trabajo) => trabajo.estadoTrabajo !== "Cancelado");
+  if (!activos.some((trabajo) => trabajo.monedaOrigen === "USD")) return null;
+
+  let trabajosArs = 0;
+  let trabajosUsd = 0;
+  let subtotalConvertido = 0;
+  for (const trabajo of activos) {
+    const neto = Number(trabajo.precioUnitario) - Number(trabajo.descuento);
+    subtotalConvertido += neto;
+    if (trabajo.monedaOrigen === "USD") trabajosUsd += Number(trabajo.precioOrigen ?? 0) - Number(trabajo.descuentoOrigen ?? 0);
+    else trabajosArs += neto;
+  }
+  const proporcion = subtotalConvertido > 0
+    ? Math.max(0, subtotalConvertido - Math.max(0, descuentoGlobal)) / subtotalConvertido
+    : 1;
+  const factor = proporcion * (iva ? 1.21 : 1);
+
+  return {
+    pesos: roundMoney(trabajosArs * factor + totalRepuestos),
+    dolares: roundMoney(trabajosUsd * factor),
+  };
+}
+
+export type FichaCurrencyTotals = ReturnType<typeof calculateCurrencyTotals>;
