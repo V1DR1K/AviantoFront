@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef } from "react";
 import { AlertTriangle, X } from "lucide-react";
+import type { ActionNotice } from "./ui";
+
 export type IntakeRemovalTarget = {
   id: string;
   patente: string;
@@ -93,4 +95,25 @@ export function WorkshopIntakeRemovalDialog({
   );
 }
 
-export const sePuedeSacarDelTaller = (estado: string) => ["Ingresada Taller", "Pendiente", "En proceso", "En revisión"].includes(estado);
+const COMPORTAMIENTO = "Se puede sacar una moto ingresada al Taller mientras no esté terminada: si tiene ficha abierta queda Cancelada y la moto vuelve a Disponible.";
+
+/** Devuelve el cartel a mostrar cuando la moto no se puede sacar del Taller, o null si se puede. */
+export function motivoNoSacar(
+  moto: { estado: string; seccion?: string | null; ingresada?: boolean },
+  can: (permiso: string) => boolean,
+): ActionNotice | null {
+  const aviso = (reason: string, nextStep: string): ActionNotice => ({ title: "Sacar del Taller", reason, nextStep });
+  if (!can("motos.circuito")) return aviso("Tu usuario no tiene permiso para sacar motos del Taller.", "Pedile a Administración que lo haga o que te habilite el permiso.");
+  if (moto.ingresada === false || (moto.seccion !== undefined && moto.seccion !== "Taller")) return aviso("La moto no está ingresada en el Taller.", COMPORTAMIENTO);
+  if (moto.estado === "Terminada") return aviso("El trabajo ya está terminado.", "Entregá la moto desde la ficha.");
+  if (!["Ingresada Taller", "Pendiente", "En proceso", "En revisión"].includes(moto.estado)) return aviso(`La moto o su ficha está ${moto.estado}.`, COMPORTAMIENTO);
+  if (moto.estado !== "Ingresada Taller" && !can("fichas.estado")) return aviso("La moto tiene una ficha abierta y tu usuario no tiene permiso para cancelarla.", "Pedile a Administración que la saque del Taller.");
+  return null;
+}
+
+/** Cartel para el rechazo del backend (pagos, pedidos de repuestos activos, cambios de estado). */
+export const rechazoAlSacar = (reason: string): ActionNotice => ({
+  title: "No se pudo sacar del Taller",
+  reason,
+  nextStep: "Si tiene pagos, anulalos; si tiene pedidos de repuestos, cancelalos. Después volvé a intentar.",
+});

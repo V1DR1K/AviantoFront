@@ -40,7 +40,7 @@ import { VehicleImage } from "./vehicle-image";
 import { AviantoRecordList } from "./avianto-records";
 import { AviantoPage, AviantoPageHeader, AviantoPanel, AviantoPanelHeader, StickyActionBar } from "./avianto-layout";
 import { ClientCompletionDialog } from "./client-completion-dialog";
-import { sePuedeSacarDelTaller, WorkshopIntakeRemovalDialog, type IntakeRemovalTarget } from "./workshop-intake-removal-dialog";
+import { motivoNoSacar, rechazoAlSacar, WorkshopIntakeRemovalDialog, type IntakeRemovalTarget } from "./workshop-intake-removal-dialog";
 
 const splitVehicleName = (value: string) => {
   const [make, ...modelParts] = value.trim().split(/\s+/);
@@ -98,6 +98,12 @@ const fichaStatuses: FichaStatus[] = ["Pendiente", "En proceso", "En revisión",
 const fichaFilterStatuses = ["Ingresada Taller", ...fichaStatuses] as const;
 const fichaPaymentStatuses: PagoStatus[] = ["No pagado", "Parcial", "Pagado"];
 
+function motivoNoEliminar(ficha: FichaResponse, admin: boolean, can: (permiso: string) => boolean): ActionNotice | null {
+  if (!can("fichas.eliminar")) return { title: "Eliminar ficha", reason: "Tu usuario no tiene permiso para eliminar fichas.", nextStep: "Pedile a Administración que la elimine o que te habilite el permiso." };
+  const plazo = plazoFicha(ficha, admin);
+  return plazo ? { title: "Eliminar ficha", reason: plazo, nextStep: "Pedile a Administración que la elimine: no tiene límite de tiempo." } : null;
+}
+
 export function Dashboard({
   onIntake,
   onSelect,
@@ -124,6 +130,7 @@ export function Dashboard({
   const [tab, setTab] = useState<string>(initialSection === "ventas" ? "En venta" : "Ingresada Taller");
   const [intakeToRemove, setIntakeToRemove] = useState<IntakeRemovalTarget | null>(null);
   const [intakeRemovalSaving, setIntakeRemovalSaving] = useState(false);
+  const [actionNotice, setActionNotice] = useState<ActionNotice | null>(null);
   const removeIntakeFromWorkshop = async (target: IntakeRemovalTarget) => {
     if (intakeRemovalSaving) return;
     setIntakeRemovalSaving(true);
@@ -133,7 +140,8 @@ export function Dashboard({
       setReloadKey((key) => key + 1);
       notify(`${target.patente} salió del Taller.`);
     } catch (reason) {
-      notify(errorMessage(reason), "error");
+      setIntakeToRemove(null);
+      setActionNotice(rechazoAlSacar(errorMessage(reason)));
     } finally {
       setIntakeRemovalSaving(false);
     }
@@ -189,7 +197,7 @@ export function Dashboard({
             <StatusRail active={tab} onChange={setTab} items={(section === "ventas" ? ventasEstados : estados).map((item) => ({ id: item.estado, label: item.estado, count: "motos" in item ? item.motos.length : item.fichas.length }))} />
             {(section === "ventas" ? sales.length === 0 : groupBy === "moto" ? motos.length === 0 : fichas.length === 0) && <EmptyState title={`Sin ${section === "taller" && groupBy === "ficha" ? "fichas" : "motos"} en ${tab.toLowerCase()}`} body="Elegí otro estado para consultar los registros del circuito." />}
             <div className="avianto-mobile-list">
-              {section === "ventas" ? sales.map((moto) => <VehicleCard key={moto.motoId} variant="dashboard" plate={moto.patente} action={<button type="button" className="text-button" onClick={() => onOpenMoto(moto.motoId)}>Ver moto</button>}><VehicleImage motoId={moto.motoId} version={moto.imagenActualizadaAt} tamano="miniatura" className="avianto-profile-thumb" alt={`Foto de ${moto.patente}`} /><VehicleField label="Moto" value={moto.moto} /><VehicleField label="Año" value={moto.anio ?? "—"} /><VehicleField label="Cliente" value={moto.cliente ?? "—"} /><VehicleField label="Estado" value={<StatusBadge status={moto.estado} />} tone="red" /></VehicleCard>) : groupBy === "moto" ? motos.map((moto) => { const vehicle = splitVehicleName(moto.moto); return <VehicleCard key={moto.motoId} variant="dossier" plate={moto.patente} action={<><button type="button" className="text-button" onClick={() => onOpenMoto(moto.motoId)}>Ingresar al perfil</button>{can("motos.circuito") && (!moto.fichaId || can("fichas.estado")) && sePuedeSacarDelTaller(moto.estado) && <button type="button" className="text-button danger-action" onClick={() => setIntakeToRemove({ id: moto.motoId, patente: moto.patente, vehiculo: moto.moto, cliente: moto.cliente, estado: moto.estado })} aria-label={`Sacar del Taller ${moto.patente}`}><Undo2 size={17} aria-hidden="true" />Sacar del Taller</button>}</>}><VehicleImage motoId={moto.motoId} version={moto.imagenActualizadaAt} tamano="miniatura" className="avianto-profile-thumb" alt={`Foto de ${moto.patente}`} /><VehicleField label="Moto" value={vehicle.make} /><VehicleField label="Modelo" value={vehicle.model} /><VehicleField label="Año" value={moto.anio ?? "—"} /><VehicleField label="Cliente" value={moto.cliente ?? "—"} /><VehicleField label="Estado" value={<StatusBadge status={moto.estado} />} tone="red" /><VehicleField label="Km" value={moto.kilometraje?.toLocaleString("es-AR") ?? "—"} /><VehicleField label="Fecha ingreso" value={displayLocalDate(moto.fechaIngreso)} /><VehicleField label="Ficha" value={moto.fichaNumero ?? "—"} /></VehicleCard>; }) : fichas.map((ficha) => <VehicleCard key={ficha.id} variant="ficha" plate={ficha.numero} action={<button type="button" className="text-button" onClick={() => void api<FichaResponse>(`/fichas/${ficha.id}`).then(onSelect).catch((reason) => notify(errorMessage(reason), "error"))}>Ver ficha</button>}>{ficha.motoId && <VehicleImage motoId={ficha.motoId} version={ficha.imagenActualizadaAt} tamano="miniatura" className="avianto-profile-thumb" alt={`Foto de ${ficha.patente}`} />}<VehicleField label="Cliente" value={ficha.cliente} /><VehicleField label="Moto" value={`${ficha.moto} · ${ficha.patente}`} /><VehicleField label="Año" value={ficha.anio ?? "—"} /><VehicleField label="Estado" value={<StatusBadge status={ficha.estado} />} tone="red" /></VehicleCard>)}
+              {section === "ventas" ? sales.map((moto) => <VehicleCard key={moto.motoId} variant="dashboard" plate={moto.patente} action={<button type="button" className="text-button" onClick={() => onOpenMoto(moto.motoId)}>Ver moto</button>}><VehicleImage motoId={moto.motoId} version={moto.imagenActualizadaAt} tamano="miniatura" className="avianto-profile-thumb" alt={`Foto de ${moto.patente}`} /><VehicleField label="Moto" value={moto.moto} /><VehicleField label="Año" value={moto.anio ?? "—"} /><VehicleField label="Cliente" value={moto.cliente ?? "—"} /><VehicleField label="Estado" value={<StatusBadge status={moto.estado} />} tone="red" /></VehicleCard>) : groupBy === "moto" ? motos.map((moto) => { const vehicle = splitVehicleName(moto.moto); return <VehicleCard key={moto.motoId} variant="dossier" plate={moto.patente} action={<><button type="button" className="text-button" onClick={() => onOpenMoto(moto.motoId)}>Ingresar al perfil</button><button type="button" className={`text-button danger-action${motivoNoSacar(moto, can) ? " action-unavailable" : ""}`} onClick={() => { const aviso = motivoNoSacar(moto, can); if (aviso) setActionNotice(aviso); else setIntakeToRemove({ id: moto.motoId, patente: moto.patente, vehiculo: moto.moto, cliente: moto.cliente, estado: moto.estado }); }} aria-label={`Sacar del Taller ${moto.patente}`}><Undo2 size={17} aria-hidden="true" />Sacar del Taller</button></>}><VehicleImage motoId={moto.motoId} version={moto.imagenActualizadaAt} tamano="miniatura" className="avianto-profile-thumb" alt={`Foto de ${moto.patente}`} /><VehicleField label="Moto" value={vehicle.make} /><VehicleField label="Modelo" value={vehicle.model} /><VehicleField label="Año" value={moto.anio ?? "—"} /><VehicleField label="Cliente" value={moto.cliente ?? "—"} /><VehicleField label="Estado" value={<StatusBadge status={moto.estado} />} tone="red" /><VehicleField label="Km" value={moto.kilometraje?.toLocaleString("es-AR") ?? "—"} /><VehicleField label="Fecha ingreso" value={displayLocalDate(moto.fechaIngreso)} /><VehicleField label="Ficha" value={moto.fichaNumero ?? "—"} /></VehicleCard>; }) : fichas.map((ficha) => <VehicleCard key={ficha.id} variant="ficha" plate={ficha.numero} action={<button type="button" className="text-button" onClick={() => void api<FichaResponse>(`/fichas/${ficha.id}`).then(onSelect).catch((reason) => notify(errorMessage(reason), "error"))}>Ver ficha</button>}>{ficha.motoId && <VehicleImage motoId={ficha.motoId} version={ficha.imagenActualizadaAt} tamano="miniatura" className="avianto-profile-thumb" alt={`Foto de ${ficha.patente}`} />}<VehicleField label="Cliente" value={ficha.cliente} /><VehicleField label="Moto" value={`${ficha.moto} · ${ficha.patente}`} /><VehicleField label="Año" value={ficha.anio ?? "—"} /><VehicleField label="Estado" value={<StatusBadge status={ficha.estado} />} tone="red" /></VehicleCard>)}
             </div>
           </div>
         </>}
@@ -200,6 +208,7 @@ export function Dashboard({
         onClose={() => setIntakeToRemove(null)}
         onConfirm={() => { if (intakeToRemove) void removeIntakeFromWorkshop(intakeToRemove); }}
       />
+      <ActionNoticeDialog notice={actionNotice} onClose={() => setActionNotice(null)} />
     </div>
   );
 }
@@ -360,7 +369,8 @@ export function FichasView({
       setReloadKey((key) => key + 1);
       notify(`${moto.patente} volvió a Disponible.`);
     } catch (reason) {
-      notify(errorMessage(reason), "error");
+      setIntakeToRemove(null);
+      setActionNotice(rechazoAlSacar(errorMessage(reason)));
     } finally {
       setIntakeRemovalSaving(false);
     }
@@ -401,7 +411,7 @@ export function FichasView({
                { label: "Ficha", value: "Sin ficha" },
              ], actions: <>
                <button type="button" className="text-button" onClick={() => onOpenMoto(moto.id)} aria-label={"Ver perfil " + moto.patente}><Eye size={17} />Abrir perfil</button>
-               {can("motos.circuito") && <button type="button" className="text-button danger-action" onClick={() => setIntakeToRemove(moto)} aria-label={"Sacar del Taller " + moto.patente}><Undo2 size={17} aria-hidden="true" />Sacar del Taller</button>}
+               <button type="button" className={`text-button danger-action${motivoNoSacar(moto, can) ? " action-unavailable" : ""}`} onClick={() => { const aviso = motivoNoSacar(moto, can); if (aviso) setActionNotice(aviso); else setIntakeToRemove(moto); }} aria-label={"Sacar del Taller " + moto.patente}><Undo2 size={17} aria-hidden="true" />Sacar del Taller</button>
              </>,
            }))} />
          ) : pendingMotos ? <EmptyState title="Sin motos ingresadas" body="No hay motos en Taller pendientes de ficha." /> : <LoadingState label="Cargando motos..." /> : !result ? <LoadingState label="Cargando fichas..." /> : result.content.length ? (
@@ -421,7 +431,7 @@ export function FichasView({
               {can("fichas.editar") && <button type="button" className={`text-button secondary${editUnavailableReason ? " action-unavailable" : ""}`} onClick={() => editUnavailableReason
                 ? setActionNotice({ title: "Editar ficha", reason: editUnavailableReason, nextStep: "Abrí la ficha para consultar el estado y las acciones que siguen disponibles.", actionLabel: "Abrir ficha", onAction: () => onSelect(ficha) })
                 : onEdit(ficha)} aria-label={`Editar ficha ${ficha.numero}`}><Edit3 size={17} />Editar</button>}
-              {can("fichas.eliminar") && <button type="button" className="text-button danger-action" disabled={!!plazo} title={plazo ?? undefined} onClick={() => onDelete(ficha)} aria-label={`Eliminar ficha ${ficha.numero}`}><Trash2 size={17} />Eliminar</button>}
+              <button type="button" className={`text-button danger-action${motivoNoEliminar(ficha, isAdministrator, can) ? " action-unavailable" : ""}`} onClick={() => { const aviso = motivoNoEliminar(ficha, isAdministrator, can); if (aviso) setActionNotice(aviso); else onDelete(ficha); }} aria-label={`Eliminar ficha ${ficha.numero}`}><Trash2 size={17} />Eliminar</button>
             </> };
           })} />
         ) : (
@@ -823,10 +833,17 @@ export function FichaDetail({
        pushAction({ key: "retroceder", label: "Volver un paso atrás", className: "secondary", onClick: () => onConfirm({ title: "Volver un paso atrás", body: `La ficha volverá de ${current} a ${current === "En revisión" ? "En proceso" : "Pendiente"}. El cambio quedará registrado en auditoría.`, confirmLabel: "Volver un paso atrás", successMessage: "Ficha retrocedida un paso.", action: () => update(`/fichas/${ficha.id}/estado`, { estado: current === "En revisión" ? "En proceso" : "Pendiente" }, "retroceder", "Ficha retrocedida un paso.") }) });
   if (current !== "Terminada" && current !== "Entregada" && current !== "Cancelada")
        pushAction({ key: "cancelar", label: "Cancelar ficha", className: "danger", onClick: () => onConfirm({ title: "Cancelar ficha", body: "La ficha quedará cancelada. El historial conservará el registro para auditoría.", confirmLabel: "Cancelar ficha", successMessage: "Ficha cancelada.", action: () => api<FichaResponse>(`/fichas/${ficha.id}/estado`, { method: "PATCH", body: JSON.stringify({ estado: "Cancelada" }) }).then(setFicha) }) });
-  if (can("motos.circuito") && can("fichas.estado") && (current === "Pendiente" || current === "En proceso" || current === "En revisión"))
-    bottomActions.push({ key: "sacar", label: "Sacar del Taller", className: "danger", onClick: () => onConfirm({ title: "Sacar la moto del Taller", body: `La moto ${ficha.patente} no se va a atender: la ficha ${ficha.numero} quedará Cancelada y la moto volverá a Disponible.`, confirmLabel: "Sacar del Taller", successMessage: "La moto salió del Taller.", action: () => api(`/motovehiculos/${ficha.motoId}/ingreso`, { method: "DELETE" }).then(load) }) });
-  if (can("fichas.eliminar") && !plazoFicha(ficha, isAdministrator))
-    bottomActions.push({ key: "eliminar", label: "Eliminar ficha", className: "danger", onClick: () => onConfirm({ title: "Eliminar ficha cargada por error", body: `Vas a dar de baja la ficha ${ficha.numero} (${current}). Los pagos registrados se conservan.${current !== "Entregada" && current !== "Cancelada" ? " La moto volverá a Disponible." : ""} Podés recuperarla desde Perfil → Fichas.`, confirmLabel: "Eliminar ficha", successMessage: "Ficha eliminada correctamente.", action: () => api(`/fichas/${ficha.id}`, { method: "DELETE" }).then(onBack) }) });
+  const sacarDelTaller = () => {
+    const aviso = motivoNoSacar({ estado: current }, can);
+    if (aviso) return setActionNotice(aviso);
+    onConfirm({ title: "Sacar la moto del Taller", body: `La moto ${ficha.patente} no se va a atender: la ficha ${ficha.numero} quedará Cancelada y la moto volverá a Disponible.`, confirmLabel: "Sacar del Taller", successMessage: "La moto salió del Taller.", action: () => api(`/motovehiculos/${ficha.motoId}/ingreso`, { method: "DELETE" }).then(load).catch((reason) => { setActionNotice(rechazoAlSacar(errorMessage(reason))); throw reason; }) });
+  };
+  bottomActions.push({ key: "sacar", label: "Sacar del Taller", className: motivoNoSacar({ estado: current }, can) ? "danger action-unavailable" : "danger", onClick: sacarDelTaller });
+  bottomActions.push({ key: "eliminar", label: "Eliminar ficha", className: motivoNoEliminar(ficha, isAdministrator, can) ? "danger action-unavailable" : "danger", onClick: () => {
+    const aviso = motivoNoEliminar(ficha, isAdministrator, can);
+    if (aviso) return setActionNotice(aviso);
+    onConfirm({ title: "Eliminar ficha cargada por error", body: `Vas a dar de baja la ficha ${ficha.numero} (${current}). Los pagos registrados se conservan.${current !== "Entregada" && current !== "Cancelada" ? " La moto volverá a Disponible." : ""} Podés recuperarla desde Perfil → Fichas.`, confirmLabel: "Eliminar ficha", successMessage: "Ficha eliminada correctamente.", action: () => api(`/fichas/${ficha.id}`, { method: "DELETE" }).then(onBack) });
+  } });
   return (
     <AviantoPage className="ficha-detail-page">
       <section className="ficha-record-hero" aria-label={`Ficha ${ficha.numero} de ${ficha.patente}`}>
