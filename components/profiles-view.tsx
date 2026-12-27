@@ -52,6 +52,7 @@ export function ProfilesView({ onIntake, onOpen, onOpenSale, notify }: { onIntak
   }, []);
 
   const profileFields: AbmField[] = [
+    ...(can("clientes.ver") ? [{ key: "propietarioId", label: "Cliente", type: "owner" as const, currentLabel: editing?.propietario }] : []),
     { key: "marcaId", label: "Marca", type: "select", options: brands.map((brand) => ({ value: brand.id, label: brand.nombre })), required: true },
     { key: "modelo", label: "Modelo", required: true },
     { key: "patente", label: "Dominio", required: true },
@@ -62,7 +63,7 @@ export function ProfilesView({ onIntake, onOpen, onOpenSale, notify }: { onIntak
   const saveProfile = async (values: Record<string, string>) => {
     if (!editing) return;
     try {
-      await api(`/motovehiculos/${editing.id}`, { method: "PUT", body: JSON.stringify({ ...values, anio: values.anio ? parseIntegerInput(values.anio) : null, kilometraje: values.kilometraje ? parseIntegerInput(values.kilometraje) : null }) });
+      await api(`/motovehiculos/${editing.id}`, { method: "PUT", body: JSON.stringify({ ...values, clienteId: values.propietarioId, anio: values.anio ? parseIntegerInput(values.anio) : null, kilometraje: values.kilometraje ? parseIntegerInput(values.kilometraje) : null }) });
       await applyVehiclePhoto(editing.id, photo);
       discardVehiclePhoto(photo); setPhoto(null);
       setEditing(null); setReloadKey((key) => key + 1); notify("Perfil actualizado.");
