@@ -8,7 +8,7 @@ import { integerInput, money, parseIntegerInput } from "../lib/format";
 import { formatDateInAr, formatDateShortInAr, todayInAr } from "../lib/dates";
 import { AbmFormModal, type AbmField } from "./modal/abm-form-modal";
 import { ClientCompletionDialog } from "./client-completion-dialog";
-import { WorkshopIntakeRemovalDialog } from "./workshop-intake-removal-dialog";
+import { sePuedeSacarDelTaller, WorkshopIntakeRemovalDialog } from "./workshop-intake-removal-dialog";
 import type {
   ClientCompletionResponse,
   ClienteResponse,
@@ -472,6 +472,7 @@ export function MotoDetail({
       const next = await api<MotovehiculoResponse>(`/motovehiculos/${target.id}/ingreso`, { method: "DELETE" });
       setMoto(next);
       setIntakeToRemove(null);
+      loadFichas();
       notify(`${target.patente} volvió a Disponible.`);
     } catch (reason) {
       notify(errorMessage(reason), "error");
@@ -492,7 +493,7 @@ export function MotoDetail({
   ];
   const latestFicha = fichas?.content.find((ficha) => !ficha.eliminada) ?? null;
   const openFicha = fichas?.content.find((ficha) => !ficha.eliminada && ["Pendiente", "En proceso", "En revisión"].includes(ficha.estado)) ?? null;
-  const canCancelWorkshopIntake = can("motos.circuito") && fichas !== null && !openFicha && moto.ingresada && moto.seccion === "Taller" && moto.estado === "Ingresada Taller";
+  const canCancelWorkshopIntake = can("motos.circuito") && fichas !== null && (!openFicha || can("fichas.estado")) && moto.ingresada && moto.seccion === "Taller" && sePuedeSacarDelTaller(moto.estado);
   const fichaHistory = fichas?.content.filter((ficha) => ficha.id !== openFicha?.id) ?? [];
   const latestService = servicePage === 1 ? services?.content[0] ?? null : null;
   const serviceHistory = servicePage === 1 ? services?.content.slice(1) ?? [] : services?.content ?? [];
@@ -774,7 +775,7 @@ export function MotoDetail({
         </form>
       </Dialog>
       <WorkshopIntakeRemovalDialog
-        moto={intakeToRemove}
+        moto={intakeToRemove && { id: intakeToRemove.id, patente: intakeToRemove.patente, vehiculo: `${intakeToRemove.marca} ${intakeToRemove.modelo}`, cliente: intakeToRemove.propietario, estado: intakeToRemove.estado }}
         saving={intakeRemovalSaving}
         onClose={() => setIntakeToRemove(null)}
         onConfirm={() => { if (intakeToRemove) void removeIntakeFromWorkshop(intakeToRemove); }}

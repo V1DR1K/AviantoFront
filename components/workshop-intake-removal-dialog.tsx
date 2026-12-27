@@ -2,7 +2,13 @@
 
 import { useEffect, useId, useRef } from "react";
 import { AlertTriangle, X } from "lucide-react";
-import type { MotovehiculoResponse } from "../lib/types";
+export type IntakeRemovalTarget = {
+  id: string;
+  patente: string;
+  vehiculo: string;
+  cliente?: string | null;
+  estado: string;
+};
 
 export function WorkshopIntakeRemovalDialog({
   moto,
@@ -10,7 +16,7 @@ export function WorkshopIntakeRemovalDialog({
   onClose,
   onConfirm,
 }: {
-  moto: MotovehiculoResponse | null;
+  moto: IntakeRemovalTarget | null;
   saving: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -61,17 +67,18 @@ export function WorkshopIntakeRemovalDialog({
           </div>
           <div>
             <dt>Moto</dt>
-            <dd>{moto.marca} {moto.modelo}</dd>
+            <dd>{moto.vehiculo}</dd>
           </div>
-          {moto.propietario && (
+          {moto.cliente && (
             <div>
               <dt>Cliente</dt>
-              <dd>{moto.propietario}</dd>
+              <dd>{moto.cliente}</dd>
             </div>
           )}
         </dl>
         <p className="workshop-intake-removal-message">
-          La moto volverá a <strong>Disponible</strong>. Su perfil y su historial se conservan. Solo se puede sacar si no tiene trabajo abierto.
+          {moto.estado !== "Ingresada Taller" && <>La ficha abierta quedará <strong>Cancelada</strong>. </>}
+          La moto volverá a <strong>Disponible</strong>. Su perfil y su historial se conservan. No se puede sacar si tiene pagos o pedidos de repuestos activos.
         </p>
       </div>
       <div className="workshop-intake-removal-actions">
@@ -85,3 +92,5 @@ export function WorkshopIntakeRemovalDialog({
     </dialog>
   );
 }
+
+export const sePuedeSacarDelTaller = (estado: string) => ["Ingresada Taller", "Pendiente", "En proceso", "En revisión"].includes(estado);
