@@ -8,7 +8,7 @@ import { integerInput, money, parseIntegerInput } from "../lib/format";
 import { formatDateInAr, formatDateShortInAr, todayInAr } from "../lib/dates";
 import { AbmFormModal, type AbmField } from "./modal/abm-form-modal";
 import { ClientCompletionDialog } from "./client-completion-dialog";
-import { sePuedeSacarDelTaller, WorkshopIntakeRemovalDialog } from "./workshop-intake-removal-dialog";
+import { motivoNoSacar, rechazoAlSacar, WorkshopIntakeRemovalDialog } from "./workshop-intake-removal-dialog";
 import type {
   ClientCompletionResponse,
   ClienteResponse,
@@ -24,7 +24,7 @@ import type {
   TransferResponse,
   VentaFichaResponse,
 } from "../lib/types";
-import { ConfirmModal, Dialog, EmptyState, FilterBar, LoadingState, Pagination, SelectField, StatusBadge, type Notify } from "./ui";
+import { ConfirmModal, Dialog, EmptyState, FilterBar, LoadingState, Pagination, SelectField, StatusBadge, ActionNoticeDialog, type ActionNotice, type Notify } from "./ui";
 import { AviantoPanel } from "./avianto-layout";
 import { AviantoRecordList } from "./avianto-records";
 import { AviantoTabs, ServiceCard, VehicleField } from "./avianto-mobile";
@@ -217,6 +217,7 @@ export function MotoDetail({
   const [circuitReason, setCircuitReason] = useState("");
   const [circuitSaving, setCircuitSaving] = useState(false);
   const [intakeToRemove, setIntakeToRemove] = useState<MotovehiculoResponse | null>(null);
+  const [actionNotice, setActionNotice] = useState<ActionNotice | null>(null);
   const [intakeRemovalSaving, setIntakeRemovalSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   // Subida optimista: mientras se procesa y se guarda la foto se muestra la vista previa local.
@@ -475,7 +476,8 @@ export function MotoDetail({
       loadFichas();
       notify(`${target.patente} volvió a Disponible.`);
     } catch (reason) {
-      notify(errorMessage(reason), "error");
+      setIntakeToRemove(null);
+      setActionNotice(rechazoAlSacar(errorMessage(reason)));
     } finally {
       setIntakeRemovalSaving(false);
     }
@@ -493,7 +495,6 @@ export function MotoDetail({
   ];
   const latestFicha = fichas?.content.find((ficha) => !ficha.eliminada) ?? null;
   const openFicha = fichas?.content.find((ficha) => !ficha.eliminada && ["Pendiente", "En proceso", "En revisión"].includes(ficha.estado)) ?? null;
-  const canCancelWorkshopIntake = can("motos.circuito") && fichas !== null && (!openFicha || can("fichas.estado")) && moto.ingresada && moto.seccion === "Taller" && sePuedeSacarDelTaller(moto.estado);
   const fichaHistory = fichas?.content.filter((ficha) => ficha.id !== openFicha?.id) ?? [];
   const latestService = servicePage === 1 ? services?.content[0] ?? null : null;
   const serviceHistory = servicePage === 1 ? services?.content.slice(1) ?? [] : services?.content ?? [];
@@ -560,7 +561,7 @@ export function MotoDetail({
     ...(moto.ingresada && moto.seccion === "Venta" ? [{ label: "Abrir ficha de venta", icon: <FileText size={20} aria-hidden="true" />, kind: "view" as const, onClick: () => saleFicha ? onOpenSale(saleFicha.id) : setTab("venta") }] : []),
     ...(moto.ingresada && moto.seccion === "Taller" ? [{ label: "Abrir ficha taller", icon: <FileText size={20} aria-hidden="true" />, kind: "view" as const, onClick: () => setTab("fichas") }] : []),
     ...(moto.ingresada && moto.seccion && can("motos.circuito") ? [{ label: moto.seccion === "Venta" ? "Pasar a taller" : "Pasar a ventas", icon: <ArrowRightLeft size={20} aria-hidden="true" />, kind: "settings" as const, onClick: openCircuitChange }] : []),
-    ...(canCancelWorkshopIntake ? [{ label: "Sacar del Taller", icon: <Undo2 size={20} aria-hidden="true" />, kind: "delete" as const, onClick: () => setIntakeToRemove(moto) }] : []),
+    { label: "Sacar del Taller", icon: <Undo2 size={20} aria-hidden="true" />, kind: "delete" as const, className: motivoNoSacar(moto, can) ? "action-unavailable" : undefined, onClick: () => { const aviso = motivoNoSacar(moto, can); if (aviso) setActionNotice(aviso); else setIntakeToRemove(moto); } },
   ];
   return (
     <div className="page avianto-detail-page">
@@ -774,6 +775,7 @@ export function MotoDetail({
           <div className="modal-actions"><button type="button" className="button secondary" onClick={() => setCircuitTarget(null)} disabled={circuitSaving}>Cancelar</button><button className="button primary" disabled={!circuitReason.trim() || circuitSaving || !can("motos.circuito")}>{circuitSaving ? "Guardando..." : "Confirmar cambio"}</button></div>
         </form>
       </Dialog>
+      <ActionNoticeDialog notice={actionNotice} onClose={() => setActionNotice(null)} />
       <WorkshopIntakeRemovalDialog
         moto={intakeToRemove && { id: intakeToRemove.id, patente: intakeToRemove.patente, vehiculo: `${intakeToRemove.marca} ${intakeToRemove.modelo}`, cliente: intakeToRemove.propietario, estado: intakeToRemove.estado }}
         saving={intakeRemovalSaving}
