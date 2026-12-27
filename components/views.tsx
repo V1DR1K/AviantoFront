@@ -32,7 +32,8 @@ import type {
   TrabajoStatus,
 } from "../lib/types";
 import { ActionNoticeDialog, ConfirmModal, Dialog, EmptyState, FilterBar, LoadingState, Pagination, SearchBox, SelectField, StatusBadge, type ActionNotice, type Notify } from "./ui";
-import { BudgetBreakdown } from "./budget-breakdown";
+import { calculateCurrencyTotals } from "../lib/ficha-budget";
+import { BudgetBreakdown, BudgetTotals } from "./budget-breakdown";
 import { PaymentLedger } from "./payment-ledger";
 import { MetricCard, StatusRail, VehicleCard, VehicleField } from "./avianto-mobile";
 import { VehicleImage } from "./vehicle-image";
@@ -746,6 +747,7 @@ export function FichaDetail({
   const repuestosActivos = linkedRepuestos.filter((pedido) => pedido.estado !== "Cancelado");
   const totalRepuestos = repuestosActivos.reduce((sum, pedido) => sum + pedido.totalVenta, 0);
   const totalPresupuesto = ficha.total + totalRepuestos;
+  const totalesPorMoneda = calculateCurrencyTotals({ trabajos: ficha.trabajos, descuentoGlobal: ficha.descuentoGlobal, iva: ficha.iva, totalRepuestos });
   const saldoPendientePresupuesto = ficha.saldoPendiente + repuestosActivos.reduce((sum, pedido) => sum + pedido.saldoPendiente, 0);
   const trabajosPendientes = ficha.trabajos.some((item) => item.estadoTrabajo !== "Realizado" && item.estadoTrabajo !== "Cancelado");
   const trabajosParaMarcar = ficha.trabajos.filter((item) => item.estadoTrabajo === "Pendiente");
@@ -918,7 +920,7 @@ export function FichaDetail({
           <AviantoPanelHeader title="Presupuesto" />
           <AviantoPanel className="ficha-design-card ficha-budget-card">
             <div className="avianto-panel-body">
-              <div className="ficha-budget-total"><span>Total presupuesto</span><strong>{paymentAmount(totalPresupuesto)}</strong></div>
+              <BudgetTotals className="ficha-budget-total" totalPresupuesto={totalPresupuesto} totalesPorMoneda={totalesPorMoneda} />
               <details className="ficha-disclosure ficha-budget-disclosure">
                 <summary><span>Desglose del presupuesto</span><ChevronDown size={18} aria-hidden="true" /></summary>
                 <BudgetBreakdown
