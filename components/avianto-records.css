@@ -125,3 +125,8 @@
   .avianto-vehicle-card footer { margin-inline: -10px; padding-inline: 10px; }
   .avianto-vehicle-card footer .text-button { padding-inline: 8px; }
 }
+
+.sale-missing { display: grid; gap: 12px; }
+.sale-missing h3 { margin: 0 0 4px; font-size: .85rem; text-transform: uppercase; }
+.sale-missing ul { margin: 0; padding-left: 18px; list-style: disc; }
+.sale-missing p { margin: 0; opacity: .7; }

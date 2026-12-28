@@ -1,10 +1,11 @@
 "use client";
 
 import { plazoFicha } from "../lib/ficha-plazo";
+import { faltantesCarpeta } from "../lib/venta-carpeta";
 import { useEffect, useId, useRef, useState } from "react";
 import { usePermission } from "./permissions-context";
 import type { ReactNode } from "react";
-import { ArrowDownUp, ArrowLeft, Check, ChevronDown, Download, Edit3, Eye, ExternalLink, FileDown, FileText, Filter, MoreHorizontal, Plus, Trash2, Undo2, X } from "lucide-react";
+import { ArrowDownUp, ArrowLeft, Check, ChevronDown, Download, Edit3, Eye, ExternalLink, FileDown, FileText, Filter, ListChecks, MoreHorizontal, Plus, Trash2, Undo2, X } from "lucide-react";
 import { api, download, objectUrl } from "../lib/api";
 import { foreignMoney, GANANCIA_REPUESTOS_PCT, integerInput, money, parseIntegerInput, paymentAmount } from "../lib/format";
 import { daysAgoInAr, formatDateInAr, todayInAr } from "../lib/dates";
@@ -220,6 +221,17 @@ const salesSortOptions = [
   { value: "numero", label: "Número de ficha" },
 ];
 
+function FaltantesCarpeta({ items }: { items: VentaFichaResponse["items"] }) {
+  if (!items.length) return <>Carpeta sin requisitos</>;
+  const { obligatorios, variables } = faltantesCarpeta(items);
+  return <div className="sale-missing">
+    {([["1. Obligatorios", obligatorios], ["2. Variables", variables]] as const).map(([titulo, lista]) => <section key={titulo}>
+      <h3>{titulo}</h3>
+      {lista.length ? <ul>{lista.map((item) => <li key={item.id}>{item.etiqueta}</li>)}</ul> : <p>Sin faltantes</p>}
+    </section>)}
+  </div>;
+}
+
 export function VentasView({
   onIntake,
   onOpenMoto,
@@ -233,7 +245,9 @@ export function VentasView({
 }) {
   const can = usePermission();
   const [result, setResult] = useState<PageResponse<VentaFichaResponse> | null>(null);
-  const [status, setStatus] = useState<"Todos" | VentaFichaStatus>("Todos");
+  const [status, setStatus] = useState<"Todos" | VentaFichaStatus>("En venta");
+  const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(() => new Set());
+  const alternarFaltantes = (id: string) => setAbiertas((actual) => { const next = new Set(actual); if (!next.delete(id)) next.add(id); return next; });
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState("updatedAt");
   const [direction, setDirection] = useState<"ASC" | "DESC">("DESC");
@@ -268,14 +282,19 @@ export function VentasView({
           const required = sale.items.filter((item) => item.obligatorio);
           const completed = required.filter((item) => item.estado === "Realizado").length;
           const appointment = sale.transferencia?.citaFecha ? `${date(sale.transferencia.citaFecha)} · ${sale.transferencia.citaHora?.slice(0, 5) ?? "—"}` : "Sin cita";
-          return { id: sale.id, title: sale.numero, label: "Venta", fields: [
+          const abierta = abiertas.has(sale.id);
+          return { id: sale.id, title: sale.numero, label: "Venta", fields: abierta ? [
+            { label: "Moto", value: sale.patente, wide: true },
+            { label: "Faltantes", value: <FaltantesCarpeta items={sale.items} />, wide: true },
+          ] : [
             { label: "Moto", value: <>{sale.patente}<small>{sale.moto}</small></>, wide: true },
+            { label: "Vendedor", value: sale.vendedor, wide: true },
             { label: sale.estado === "Vendida" ? "Comprador final" : sale.estado === "Cancelada" ? "Comprador registrado" : "Comprador prospectivo", value: sale.comprador ?? "Sin comprador", wide: true },
             { label: "Estado", value: <StatusBadge status={sale.estado} /> },
             { label: "Carpeta", value: <>{required.length ? `${completed}/${required.length} obligatorios` : "Sin ítems obligatorios"}<small>{sale.obligatoriosCompletos ? "Completa" : "Incompleta"}</small></> },
             { label: "Cita", value: <>{appointment}<small>{sale.transferencia?.asistenciaAt ? "Asistencia confirmada" : sale.transferencia ? "Asistencia pendiente" : "Esperando transferencia"}</small></> },
             { label: "Actualizada", value: date(sale.actualizadaEn) },
-          ], actions: <><button type="button" className="text-button" onClick={() => onOpenSale(sale)} aria-label={`Abrir ficha de venta ${sale.numero}`}><FileText size={17} />Abrir venta</button><button type="button" className="text-button secondary" onClick={() => onOpenMoto(sale.motoId)} aria-label={`Ver moto ${sale.patente}`}><Eye size={17} />Ver moto</button></> };
+          ], actions: <><button type="button" className="text-button" onClick={() => onOpenSale(sale)} aria-label={`Abrir ficha de venta ${sale.numero}`}><FileText size={17} />Abrir venta</button><button type="button" className="text-button secondary" aria-expanded={abierta} onClick={() => alternarFaltantes(sale.id)} aria-label={`${abierta ? "Ocultar" : "Ver"} faltantes de ${sale.patente}`}><ListChecks size={17} />{abierta ? "Ocultar faltantes" : "Ver faltantes"}</button><button type="button" className="text-button secondary" onClick={() => onOpenMoto(sale.motoId)} aria-label={`Ver moto ${sale.patente}`}><Eye size={17} />Ver moto</button></> };
         })} /> : loadError ? <EmptyState title="No se pudieron cargar las fichas de venta" body={loadError} action={<button className="button secondary" onClick={() => setReloadKey((value) => value + 1)}>Reintentar</button>} /> : result ? <EmptyState title={`Sin fichas ${emptyLabel}`} body={query ? "Probá con otra búsqueda." : "No hay fichas de venta dentro de los filtros seleccionados."} /> : <LoadingState label="Cargando fichas de venta..." />}
        <Pagination page={page} total={result?.totalPages || 1} onPage={setPage} />
       </AviantoPanel>

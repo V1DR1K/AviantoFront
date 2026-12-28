@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePermission } from "./permissions-context";
 import { ArrowRightLeft, CalendarClock, Check, ClipboardCheck, UserRound } from "lucide-react";
+import { tipoRequisito } from "../lib/venta-carpeta";
 import { api } from "../lib/api";
 import { formatDateInAr, todayInAr } from "../lib/dates";
 import type { AutocompleteResponse, VentaChecklistItemState, VentaFichaResponse } from "../lib/types";
@@ -175,7 +176,7 @@ export function VentaFichaDetail({
                     <input type="checkbox" checked={complete} disabled={!editable || Boolean(pending)} aria-label={`Marcar ${item.etiqueta} como realizado`} onChange={(event) => void updateFicha(`item-${item.id}`, `/ventas/${ficha.id}/items/${item.id}`, { method: "PATCH", body: JSON.stringify({ estado: event.target.checked ? "Realizado" : "Pendiente" }) }, "Carpeta de transferencia actualizada.")} />
                     <span aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
                   </label>
-                  <div className="sale-check-copy"><strong>{item.etiqueta}</strong><small>{item.obligatorio ? "Obligatorio" : "Opcional"}{item.realizadoPor ? ` · Realizado por ${item.realizadoPor}` : ""}</small></div>
+                  <div className="sale-check-copy"><strong>{item.etiqueta}</strong><small>{tipoRequisito(item)}{item.realizadoPor ? ` · Realizado por ${item.realizadoPor}` : ""}</small></div>
                   <SelectField value={item.estado} onChange={(estado) => void updateFicha(`item-${item.id}`, `/ventas/${ficha.id}/items/${item.id}`, { method: "PATCH", body: JSON.stringify({ estado }) }, "Carpeta de transferencia actualizada.")} options={(item.obligatorio ? checklistStates.filter((estado) => estado !== "No aplica") : checklistStates).map((estado) => ({ value: estado, label: estado }))} ariaLabel={`Estado de ${item.etiqueta}`} disabled={!editable || Boolean(pending)} />
                 </div>;
               })}

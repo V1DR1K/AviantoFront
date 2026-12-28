@@ -207,7 +207,7 @@ export function WikiView() {
             <StateList entries={saleFichaStates} />
             <h3>Carpeta de transferencia</h3>
             <StateList entries={saleChecklistStates} />
-            <p className="wiki-payment-note">Administración mantiene los requisitos de la carpeta. Las fichas abiertas incorporan los requisitos activos que todavía no tengan; los ítems ya trabajados conservan su estado. Los ítems obligatorios deben quedar Realizados; solo los opcionales admiten No aplica.</p>
+            <p className="wiki-payment-note">Administración mantiene los requisitos de la carpeta. Las fichas abiertas incorporan los requisitos activos que todavía no tengan; los ítems ya trabajados conservan su estado. Los ítems obligatorios deben quedar Realizados. Los variables casi siempre van, pero no bloquean la carpeta. Los variables y los opcionales admiten No aplica.</p>
             <div className="wiki-callout"><ShieldCheck size={22} aria-hidden="true" /><p><strong>El comprador es prospectivo hasta el cierre.</strong> Para completar la venta se requiere comprador, carpeta completa, turno con fecha, horario y lugar, y asistencia confirmada. Recién entonces cambia la titularidad.</p></div>
           </section>
 
@@ -251,7 +251,7 @@ export function WikiView() {
               <li>Los estados Cancelada y Entregada conservan el historial: no eliminan las operaciones previas.</li>
               <li>Operario puede actualizar el checklist mientras la ficha está En venta; Administración gestiona comprador, transferencia, cita, asistencia, cancelación y cierre.</li>
               <li>Operario y Administración pueden cambiar una moto entre Taller y Venta mientras no existan procesos operativos bloqueantes. El motivo queda registrado junto con usuario, fecha y circuitos de origen y destino.</li>
-              <li>El checkbox de un requisito alterna Pendiente y Realizado; el selector expresa esos estados y también permite No aplica cuando el requisito es opcional. Ambos actualizan el mismo requisito.</li>
+              <li>El checkbox de un requisito alterna Pendiente y Realizado; el selector expresa esos estados y también permite No aplica cuando el requisito es variable u opcional. Ambos actualizan el mismo requisito.</li>
               <li>Cancelar una transferencia devuelve la moto a En venta, libera el comprador prospectivo y conserva el registro en auditoría.</li>
               <li>La titularidad solo cambia al completar la venta; una cita o asistencia no la modifica por sí sola.</li>
             </ul>
