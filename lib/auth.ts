@@ -1,3 +1,5 @@
+import { fetchConLimite, type LimiteDeEspera } from "./http";
+
 export type AuthSession = {
   accessToken: string;
   refreshToken: string;
@@ -24,7 +26,7 @@ export const clearSession = () => {
 };
 
 export const login = async (username: string, password: string) => {
-  const response = await fetch(`${apiBase}/auth/login`, {
+  const response = await fetchConLimite(`${apiBase}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
@@ -58,7 +60,7 @@ export const refreshSession = async (): Promise<AuthSession | null> => {
   const session = getSession();
   if (!session?.refreshToken) return null;
   refreshInFlight = (async () => {
-    const response = await fetch(`${apiBase}/auth/refresh`, {
+    const response = await fetchConLimite(`${apiBase}/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refreshToken: session.refreshToken }),
@@ -80,7 +82,7 @@ export const logout = async () => {
   const session = getSession();
   try {
     if (session?.refreshToken)
-      await fetch(`${apiBase}/auth/logout`, {
+      await fetchConLimite(`${apiBase}/auth/logout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken: session.refreshToken }),
@@ -93,11 +95,12 @@ export const logout = async () => {
 export const authenticatedFetch = async (
   input: RequestInfo | URL,
   init: RequestInit = {},
+  limite: LimiteDeEspera = {},
 ): Promise<Response> => {
   const attempt = (token?: string) => {
     const headers = new Headers(init.headers);
     if (token) headers.set("Authorization", `Bearer ${token}`);
-    return fetch(input, { ...init, headers });
+    return fetchConLimite(input, { ...init, headers }, limite);
   };
   const session = getSession();
   let response = await attempt(session?.accessToken);
