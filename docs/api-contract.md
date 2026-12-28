@@ -34,6 +34,7 @@ Todos los paths siguientes incluyen el prefijo `/api`.
 - `GET /fichas/{id}` devuelve `revision`. `PUT /fichas/{id}` la envía de vuelta; si la ficha cambió desde que se leyó responde `409` con `code: "FICHA_MODIFICADA"` y no guarda nada.
 - GET /tipo-cambio/dolar devuelve la cotización de venta Oficial, Blue y MEP; requiere `fichas.crear` o `fichas.editar`. Las fichas conservan la cotización consultada por cada línea USD y sus totales se expresan en ARS.
 - GET y PATCH /clientes/{id}/datos-completos consultan o completan DNI, teléfono, email, dirección y observaciones con `clientes.completar_datos`, sin requerir `clientes.ver` o `clientes.editar`.
+- `DELETE /clientes/{id}` solo da de baja clientes sin motos, fichas, pedidos, ventas ni transferencias; si no, responde `409` indicando qué tiene.
 - POST /fichas/{id}/trabajos/marcar-todos marca los trabajos pendientes como realizados; requiere `fichas.marcar_trabajos` y el backend limita la acción al rol Administración.
 - GET /configuracion/trabajos/sugerencias busca descripciones frecuentes en al menos tres fichas distintas que aún no están en el catálogo; requiere `trabajos.ver`.
 
