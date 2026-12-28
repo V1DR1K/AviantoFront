@@ -60,7 +60,8 @@ export async function download(
   filename: string,
   params?: Record<string, string | number | boolean | undefined>,
 ) {
-  const response = await authenticatedFetch(apiUrl(path, params));
+  // Sin límite de tiempo: una descarga grande puede tardar con internet lento.
+  const response = await authenticatedFetch(apiUrl(path, params), {}, 0);
   if (!response.ok) {
     const message = await messageFor(response);
     notifyApiError(message, response.status);
@@ -78,7 +79,7 @@ export async function download(
 }
 
 export async function objectUrl(path: string) {
-  const response = await authenticatedFetch(apiUrl(path));
+  const response = await authenticatedFetch(apiUrl(path), {}, 60_000);
   if (!response.ok) throw new ApiError(await messageFor(response), response.status);
   return URL.createObjectURL(await response.blob());
 }

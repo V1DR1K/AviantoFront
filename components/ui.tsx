@@ -404,7 +404,7 @@ export function AutocompleteField({
   onSelect: (option: AutocompleteResponse) => void;
   onClear?: () => void;
   options?: AutocompleteResponse[];
-  loadOptions?: (query: string) => Promise<AutocompleteResponse[]>;
+  loadOptions?: (query: string, signal: AbortSignal) => Promise<AutocompleteResponse[]>;
   selected?: AutocompleteResponse | null;
   placeholder?: string;
   minChars?: number;
@@ -419,6 +419,7 @@ export function AutocompleteField({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [attempt, setAttempt] = useState(0);
   const query = value.trim();
   const localSuggestions = !selected && !loadOptions && query.length >= minChars
     ? (options ?? []).filter((item) => matchesSearchText(`${item.label} ${item.secondary ?? ""}`, query)).slice(0, 10)
@@ -429,19 +430,22 @@ export function AutocompleteField({
   useEffect(() => {
     if (selected || query.length < minChars || !loadOptions) return;
     let active = true;
+    const controller = new AbortController();
     const timer = window.setTimeout(() => {
       setLoading(true);
       setError(null);
-      void loadOptions(query)
-        .then((items) => { if (active) setSuggestions(items); })
+      void loadOptions(query, controller.signal)
+        .then((items) => { if (active) { setSuggestions(items); setActiveIndex(-1); } })
         .catch((reason) => { if (active) { setSuggestions([]); setError(reason instanceof Error ? reason.message : "No se pudo buscar."); } })
         .finally(() => { if (active) setLoading(false); });
     }, 180);
     return () => {
       active = false;
       window.clearTimeout(timer);
+      controller.abort();
+      setLoading(false);
     };
-  }, [loadOptions, minChars, query, selected]);
+  }, [attempt, loadOptions, minChars, query, selected]);
 
   const clear = () => {
     onClear?.();
@@ -474,7 +478,7 @@ export function AutocompleteField({
       {value && <button type="button" className="icon-button" aria-label="Limpiar selección" onClick={clear}><X size={16} /></button>}
       {!selected && query.length >= minChars && (loading || visibleSuggestions.length > 0 || Boolean(loadOptions) || Boolean(options)) && (
         <div id={listboxId} className="suggestions" role="listbox">
-          {loading ? <p className="suggestions-empty">{loadingText}</p> : error ? <p className="suggestions-empty" role="status">{error}</p> : visibleSuggestions.length ? visibleSuggestions.map((item, index) => (
+          {loading ? <p className="suggestions-empty">{loadingText}</p> : error ? <div className="suggestions-empty" role="status"><p>{error}</p><button type="button" className="autocomplete-empty-action" onClick={() => setAttempt((current) => current + 1)}>Reintentar</button></div> : visibleSuggestions.length ? visibleSuggestions.map((item, index) => (
              <button type="button" id={`${listboxId}-option-${index}`} key={item.id} role="option" aria-selected={activeIndex === index} onMouseEnter={() => setActiveIndex(index)} onClick={() => { onSelect(item); setSuggestions([]); setActiveIndex(-1); }}>
               <span>{item.label}</span>
               <small>{item.secondary ?? ""}</small>

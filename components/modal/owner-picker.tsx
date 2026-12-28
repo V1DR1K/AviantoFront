@@ -5,7 +5,7 @@ import { api } from "../../lib/api";
 import type { AutocompleteResponse } from "../../lib/types";
 import { AutocompleteField } from "../ui";
 
-const loadClientOptions = (query: string) => api<AutocompleteResponse[]>("/clientes/autocomplete", {}, { q: query });
+const loadClientOptions = (query: string, signal?: AbortSignal) => api<AutocompleteResponse[]>("/clientes/autocomplete", { signal }, { q: query });
 
 /** Selector del dueño en los formularios de edición de una moto. Muestra el DNI para distinguir homónimos. */
 export function OwnerPicker({ label, currentLabel, initialId, onChange }: {

@@ -33,6 +33,7 @@ import {
   type AuthSession,
 } from "../lib/auth";
 import { api } from "../lib/api";
+import { ConnectionError } from "../lib/request-timeout";
 import { normalizeNavigationPage, pagePermission } from "./avianto-navigation";
 import { PermissionsProvider } from "./permissions-context";
 import { RolesView } from "./roles-view";
@@ -178,7 +179,14 @@ export function AppController() {
   useEffect(() => {
     const bootstrap = async () => {
       if (!getSession()) return setSession(null);
-      const next = await refreshSession();
+      let next: AuthSession | null;
+      try {
+        next = await refreshSession();
+      } catch (reason) {
+        // Sin conexión la sesión sigue guardada: recargando la página se recupera.
+        notify(reason instanceof Error ? reason.message : "No se pudo conectar con el servidor.", "error");
+        return setSession(null);
+      }
       if (!next) {
         notify("Tu sesión expiró. Ingresá nuevamente para continuar.", "warning");
         return setSession(null);
@@ -188,8 +196,9 @@ export function AppController() {
         const verified = { ...next, user };
         sessionStorage.setItem("avianto.session", JSON.stringify(verified));
         setSession(verified);
-      } catch {
-        clearSession();
+      } catch (reason) {
+        if (reason instanceof ConnectionError) notify(reason.message, "error");
+        else clearSession();
         setSession(null);
       }
     };

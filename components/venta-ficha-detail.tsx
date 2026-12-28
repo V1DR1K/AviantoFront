@@ -15,7 +15,7 @@ const checklistStates: VentaChecklistItemState[] = ["Pendiente", "Realizado", "N
 
 const appointmentDate = (value?: string | null) => value ? formatDateInAr(value) : "Sin fecha";
 const appointmentTime = (value?: string | null) => value ? value.slice(0, 5) : "Sin horario";
-const loadClientOptions = (query: string) => api<AutocompleteResponse[]>("/clientes/autocomplete", {}, { q: query });
+const loadClientOptions = (query: string, signal?: AbortSignal) => api<AutocompleteResponse[]>("/clientes/autocomplete", { signal }, { q: query });
 
 export function VentaFichaDetail({
   fichaKey,

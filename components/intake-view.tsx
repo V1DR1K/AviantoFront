@@ -12,8 +12,8 @@ import { VehiclePhotoField } from "./vehicle-image";
 import { applyVehiclePhoto, discardVehiclePhoto, type VehiclePhotoChange } from "../lib/vehicle-image";
 import { AutocompleteField, Dialog, SelectField, StatusBadge, type Notify } from "./ui";
 
-const loadClientOptions = (query: string) =>
-  api<AutocompleteResponse[]>("/clientes/autocomplete", {}, { q: query });
+const loadClientOptions = (query: string, signal?: AbortSignal) =>
+  api<AutocompleteResponse[]>("/clientes/autocomplete", { signal }, { q: query });
 
 export function IntakeView({ open, initialPlate, onClose, onOpenProfile, canStartSale = false, notify }: { open: boolean; initialPlate?: string; onClose: () => void; onOpenProfile: (id: string) => void; canStartSale?: boolean; notify: Notify }) {
   const can = usePermission();

@@ -1,3 +1,5 @@
+import { AUTH_TIMEOUT_MS, READ_TIMEOUT_MS, fetchWithTimeout } from "./request-timeout";
+
 export type AuthSession = {
   accessToken: string;
   refreshToken: string;
@@ -24,11 +26,11 @@ export const clearSession = () => {
 };
 
 export const login = async (username: string, password: string) => {
-  const response = await fetch(`${apiBase}/auth/login`, {
+  const response = await fetchWithTimeout(`${apiBase}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
-  });
+  }, { timeoutMs: AUTH_TIMEOUT_MS });
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { message?: string } | null;
     throw new Error(body?.message ?? "No fue posible iniciar sesión.");
@@ -58,11 +60,11 @@ export const refreshSession = async (): Promise<AuthSession | null> => {
   const session = getSession();
   if (!session?.refreshToken) return null;
   refreshInFlight = (async () => {
-    const response = await fetch(`${apiBase}/auth/refresh`, {
+    const response = await fetchWithTimeout(`${apiBase}/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refreshToken: session.refreshToken }),
-    });
+    }, { timeoutMs: AUTH_TIMEOUT_MS });
     if (!response.ok) {
       clearSession();
       return null;
@@ -80,11 +82,11 @@ export const logout = async () => {
   const session = getSession();
   try {
     if (session?.refreshToken)
-      await fetch(`${apiBase}/auth/logout`, {
+      await fetchWithTimeout(`${apiBase}/auth/logout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken: session.refreshToken }),
-      });
+      }, { timeoutMs: AUTH_TIMEOUT_MS });
   } finally {
     clearSession();
   }
@@ -93,11 +95,14 @@ export const logout = async () => {
 export const authenticatedFetch = async (
   input: RequestInfo | URL,
   init: RequestInit = {},
+  timeoutMs = READ_TIMEOUT_MS,
 ): Promise<Response> => {
+  // Solo las lecturas se cortan y se reintentan: repetir un guardado podría duplicarlo.
+  const limits = (init.method ?? "GET").toUpperCase() === "GET" ? { timeoutMs, retries: 1 } : {};
   const attempt = (token?: string) => {
     const headers = new Headers(init.headers);
     if (token) headers.set("Authorization", `Bearer ${token}`);
-    return fetch(input, { ...init, headers });
+    return fetchWithTimeout(input, { ...init, headers }, limits);
   };
   const session = getSession();
   let response = await attempt(session?.accessToken);
