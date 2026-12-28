@@ -33,6 +33,7 @@ import {
   type AuthSession,
 } from "../lib/auth";
 import { api } from "../lib/api";
+import { SinRespuestaError } from "../lib/http";
 import { normalizeNavigationPage, pagePermission } from "./avianto-navigation";
 import { PermissionsProvider } from "./permissions-context";
 import { RolesView } from "./roles-view";
@@ -178,7 +179,17 @@ export function AppController() {
   useEffect(() => {
     const bootstrap = async () => {
       if (!getSession()) return setSession(null);
-      const next = await refreshSession();
+      // Sin conexión la sesión sigue guardada: se muestra el ingreso y recargando se recupera.
+      const sinConexion = () => {
+        notify("No se pudo conectar con el servidor. Revisá la conexión y recargá la página.", "error");
+        setSession(null);
+      };
+      let next: AuthSession | null;
+      try {
+        next = await refreshSession();
+      } catch {
+        return sinConexion();
+      }
       if (!next) {
         notify("Tu sesión expiró. Ingresá nuevamente para continuar.", "warning");
         return setSession(null);
@@ -188,7 +199,9 @@ export function AppController() {
         const verified = { ...next, user };
         sessionStorage.setItem("avianto.session", JSON.stringify(verified));
         setSession(verified);
-      } catch {
+      } catch (reason) {
+        // fetch avisa con TypeError cuando no hay red: eso no invalida la sesión.
+        if (reason instanceof SinRespuestaError || reason instanceof TypeError) return sinConexion();
         clearSession();
         setSession(null);
       }
@@ -230,7 +243,7 @@ export function AppController() {
           notify("Tu sesión expiró. Ingresá nuevamente para continuar.", "warning");
           setSession(null);
         }
-      });
+      }).catch(() => undefined); // Sin conexión se conserva la sesión y se prueba en el próximo ciclo.
     };
     const id = window.setInterval(tick, 60_000);
     return () => window.clearInterval(id);
