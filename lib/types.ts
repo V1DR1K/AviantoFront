@@ -273,6 +273,7 @@ export interface VentaChecklistPlantillaRequest {
   etiqueta: string;
   orden: number;
   obligatorio: boolean;
+  variable: boolean;
   activo: boolean;
 }
 export interface VentaChecklistPlantillaResponse extends VentaChecklistPlantillaRequest {
@@ -285,6 +286,7 @@ export interface VentaFichaItemResponse {
   etiqueta: string;
   orden: number;
   obligatorio: boolean;
+  variable: boolean;
   estado: VentaChecklistItemState;
   realizadoAt?: string | null;
   realizadoPor?: string | null;
