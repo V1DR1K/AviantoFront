@@ -208,8 +208,10 @@ export interface FichaRequest {
   descuentoGlobal: number;
   iva: boolean;
   trabajos: FichaTrabajoRequest[];
+  revision?: string;
 }
 export interface FichaResponse {
+  revision?: string;
   id: string;
   numero: string;
   clienteId: string;

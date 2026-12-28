@@ -31,6 +31,7 @@ Todos los paths siguientes incluyen el prefijo `/api`.
 - POST /ventas/{id}/transferencia/cancelar cancela el proceso de transferencia; POST /ventas/{id}/checklist/sincronizar sincroniza el checklist de la ficha.
 - PATCH /motovehiculos/{id}/circuito cambia el circuito de la moto según sus permisos y transiciones válidas.
 - `PUT /motovehiculos/{id}` con un `clienteId` distinto del actual corrige el dueño sin registrar transferencia: mueve al nuevo cliente las fichas, pedidos y la venta abierta del período. Responde `409` con transferencia en proceso, cliente inactivo o si el cliente es el comprador de la venta abierta.
+- `GET /fichas/{id}` devuelve `revision`. `PUT /fichas/{id}` la envía de vuelta; si la ficha cambió desde que se leyó responde `409` con `code: "FICHA_MODIFICADA"` y no guarda nada.
 - GET /tipo-cambio/dolar devuelve la cotización de venta Oficial, Blue y MEP; requiere `fichas.crear` o `fichas.editar`. Las fichas conservan la cotización consultada por cada línea USD y sus totales se expresan en ARS.
 - GET y PATCH /clientes/{id}/datos-completos consultan o completan DNI, teléfono, email, dirección y observaciones con `clientes.completar_datos`, sin requerir `clientes.ver` o `clientes.editar`.
 - POST /fichas/{id}/trabajos/marcar-todos marca los trabajos pendientes como realizados; requiere `fichas.marcar_trabajos` y el backend limita la acción al rol Administración.
