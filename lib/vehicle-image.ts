@@ -203,7 +203,7 @@ export const vehicleImageUrl = (motoId: string, tamano: "miniatura" | "completa"
   const cached = cache.get(key);
   if (cached) return cached;
   const request = scheduled(async () => {
-    const response = await authenticatedFetch(apiUrl(`/motovehiculos/${motoId}/imagen`, { tamano, v: version }));
+    const response = await authenticatedFetch(apiUrl(`/motovehiculos/${motoId}/imagen`, { tamano, v: version }), {}, 60_000);
     if (!response.ok) throw new ApiError("No se pudo cargar la foto.", response.status);
     return URL.createObjectURL(await response.blob());
   });

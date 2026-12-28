@@ -443,7 +443,6 @@ export function AutocompleteField({
       active = false;
       window.clearTimeout(timer);
       controller.abort();
-      setLoading(false);
     };
   }, [attempt, loadOptions, minChars, query, selected]);
 

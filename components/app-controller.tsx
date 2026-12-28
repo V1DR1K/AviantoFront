@@ -239,7 +239,7 @@ export function AppController() {
           notify("Tu sesión expiró. Ingresá nuevamente para continuar.", "warning");
           setSession(null);
         }
-      });
+      }).catch(() => undefined); // Sin conexión se conserva la sesión y se prueba en el próximo ciclo.
     };
     const id = window.setInterval(tick, 60_000);
     return () => window.clearInterval(id);
