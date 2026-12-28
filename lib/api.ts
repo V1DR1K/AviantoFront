@@ -4,6 +4,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    public readonly code?: string,
   ) {
     super(message);
   }
@@ -17,14 +18,15 @@ export const apiUrl = (path: string, params?: Record<string, string | number | b
   return `${apiBase}${path}${query.size ? `?${query}` : ""}`;
 };
 
-async function messageFor(response: Response) {
+async function errorFor(response: Response): Promise<{ message: string; code?: string }> {
   try {
-    const body = (await response.json()) as { message?: string; detail?: string };
-    return body.message ?? body.detail ?? "No fue posible completar la operación.";
+    const body = (await response.json()) as { message?: string; detail?: string; code?: string };
+    return { message: body.message ?? body.detail ?? "No fue posible completar la operación.", code: body.code };
   } catch {
-    return "No fue posible completar la operación.";
+    return { message: "No fue posible completar la operación." };
   }
 }
+const messageFor = async (response: Response) => (await errorFor(response)).message;
 
 function notifyApiError(message: string, status: number) {
   if (status !== 401 && typeof window !== "undefined")
@@ -44,9 +46,10 @@ export async function api<T>(
     },
   });
   if (!response.ok) {
-    const message = await messageFor(response);
-    notifyApiError(message, response.status);
-    throw new ApiError(message, response.status);
+    const { message, code } = await errorFor(response);
+    // El conflicto de ficha abre su propio diálogo, sin aviso suelto.
+    if (code !== "FICHA_MODIFICADA") notifyApiError(message, response.status);
+    throw new ApiError(message, response.status, code);
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;

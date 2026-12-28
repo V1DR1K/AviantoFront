@@ -1,10 +1,10 @@
 "use client";
 
 import { plazoFicha } from "../lib/ficha-plazo";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePermission } from "./permissions-context";
 import { Camera, Check, Plus, Save, X } from "lucide-react";
-import { api, objectUrl } from "../lib/api";
+import { api, ApiError, objectUrl } from "../lib/api";
 import { foreignMoney, integerInput, money, parseIntegerInput, parsePrice, paymentAmount, priceDraft, priceInput, roundMoney } from "../lib/format";
 import { todayInAr } from "../lib/dates";
 import { normalizeSearchText } from "../lib/search";
@@ -20,6 +20,8 @@ import type {
 } from "../lib/types";
 import { ActionNoticeDialog, ConfirmModal, StatusBadge, type ActionNotice, type Notify } from "./ui";
 import { BudgetBreakdown, BudgetTotals } from "./budget-breakdown";
+import { FichaConflictDialog } from "./ficha-conflict-dialog";
+import { draftDeFicha } from "../lib/ficha-merge";
 import { AviantoPageHeader, StickyActionBar } from "./avianto-layout";
 
 type Line = {
@@ -153,6 +155,8 @@ export function FichaForm({
   const photoUrls = useRef(new Set<string>());
   const existingUrls = useRef<Record<string, string>>({});
   const workSearchController = useRef<AbortController | null>(null);
+  const baseRef = useRef<FichaRequest | null>(null);
+  const [conflict, setConflict] = useState<{ base: FichaRequest; mia: FichaRequest; guardada: FichaResponse; intento: number } | null>(null);
 
   const refreshExchangeRates = () => setExchangeRateRefresh((version) => version + 1);
 
@@ -189,55 +193,60 @@ export function FichaForm({
     void api<MotovehiculoResponse>(`/motovehiculos/${motoId}`, { signal: controller.signal }).then(setCurrentVehicle).catch((reason) => { if (!controller.signal.aborted) notify(reason instanceof Error ? reason.message : "No se pudo cargar la moto.", "error"); });
     return () => controller.abort();
   }, [fichaKey, initialMotoId, notify]);
+  // Vuelca en el formulario una ficha del servidor y la toma como punto de partida para detectar cambios ajenos.
+  const applyFicha = useCallback((ficha: FichaResponse) => {
+    baseRef.current = draftDeFicha(ficha);
+    setLoadedEstado(ficha.estado);
+    setPlazo(plazoFicha(ficha, isAdministrator));
+    setFechaIngreso(ficha.fechaIngreso.slice(0, 10) || today());
+    setFechaEntregaEstimada(ficha.fechaEntregaEstimada ?? "");
+    setKilometrajeIngreso(
+      ficha.kilometrajeIngreso != null
+        ? String(ficha.kilometrajeIngreso)
+        : "",
+    );
+    setNotes(ficha.observaciones ?? "");
+    setIva(ficha.iva);
+    setDescuentoGlobal(Number(ficha.descuentoGlobal ?? 0));
+    setExisting(ficha.fotos);
+    const nextTrabajos = ficha.trabajos.map((trabajo) => ({
+      key: crypto.randomUUID(),
+      id: trabajo.id,
+      descripcion: trabajo.descripcion,
+      precioUnitario: trabajo.precioUnitario,
+      descuento: trabajo.descuento,
+      descuentoPorcentaje: trabajo.descuentoPorcentaje ?? percentageFromDiscount(
+        trabajo.monedaOrigen === "USD" ? trabajo.precioOrigen ?? trabajo.precioUnitario : trabajo.precioUnitario,
+        trabajo.monedaOrigen === "USD" ? trabajo.descuentoOrigen ?? trabajo.descuento : trabajo.descuento,
+      ),
+      monedaOrigen: trabajo.monedaOrigen ?? "ARS",
+      precioOrigen: trabajo.precioOrigen ?? trabajo.precioUnitario,
+      descuentoOrigen: trabajo.descuentoOrigen ?? trabajo.descuento,
+      cotizacionUsd: trabajo.cotizacionUsd ?? undefined,
+      referenciaCotizacion: trabajo.referenciaCotizacion ?? undefined,
+      fechaCotizacion: trabajo.fechaCotizacion ?? undefined,
+      realizado: trabajo.estadoTrabajo === "Realizado",
+      estadoTrabajo: trabajo.estadoTrabajo,
+      observacionTrabajo: trabajo.observacionTrabajo ?? "",
+    }));
+    const usdLine = nextTrabajos.find((trabajo) => trabajo.monedaOrigen === "USD" && trabajo.referenciaCotizacion);
+    if (usdLine?.referenciaCotizacion) setSelectedRateCode(usdLine.referenciaCotizacion);
+    const nextFechaIngreso = ficha.fechaIngreso.slice(0, 10) || today();
+    setBaseline(fichaSnapshot({ fechaIngreso: nextFechaIngreso, fechaEntregaEstimada: ficha.fechaEntregaEstimada ?? "", kilometrajeIngreso: ficha.kilometrajeIngreso != null ? String(ficha.kilometrajeIngreso) : "", notes: ficha.observaciones ?? "", iva: ficha.iva, descuentoGlobal: Number(ficha.descuentoGlobal ?? 0), trabajos: nextTrabajos }));
+    setTrabajos(nextTrabajos);
+    setExpandedObservations(new Set(nextTrabajos.filter((trabajo) => trabajo.observacionTrabajo?.trim()).map((trabajo) => trabajo.key)));
+  }, [isAdministrator]);
   useEffect(() => {
     if (!fichaKey) return;
     const controller = new AbortController();
     void api<FichaResponse>(`/fichas/${fichaKey}`, { signal: controller.signal })
       .then((ficha) => {
         void api<MotovehiculoResponse>(`/motovehiculos/${ficha.motoId}`, { signal: controller.signal }).then(setCurrentVehicle).catch(() => undefined);
-        setLoadedEstado(ficha.estado);
-        setPlazo(plazoFicha(ficha, isAdministrator));
-        setFechaIngreso(ficha.fechaIngreso.slice(0, 10) || today());
-        setFechaEntregaEstimada(ficha.fechaEntregaEstimada ?? "");
-        setKilometrajeIngreso(
-          ficha.kilometrajeIngreso != null
-            ? String(ficha.kilometrajeIngreso)
-            : "",
-        );
-        setNotes(ficha.observaciones ?? "");
-        setIva(ficha.iva);
-        setDescuentoGlobal(Number(ficha.descuentoGlobal ?? 0));
-        setExisting(ficha.fotos);
-        const nextTrabajos = ficha.trabajos.map((trabajo) => ({
-          key: crypto.randomUUID(),
-          id: trabajo.id,
-          descripcion: trabajo.descripcion,
-          precioUnitario: trabajo.precioUnitario,
-          descuento: trabajo.descuento,
-          descuentoPorcentaje: trabajo.descuentoPorcentaje ?? percentageFromDiscount(
-            trabajo.monedaOrigen === "USD" ? trabajo.precioOrigen ?? trabajo.precioUnitario : trabajo.precioUnitario,
-            trabajo.monedaOrigen === "USD" ? trabajo.descuentoOrigen ?? trabajo.descuento : trabajo.descuento,
-          ),
-          monedaOrigen: trabajo.monedaOrigen ?? "ARS",
-          precioOrigen: trabajo.precioOrigen ?? trabajo.precioUnitario,
-          descuentoOrigen: trabajo.descuentoOrigen ?? trabajo.descuento,
-          cotizacionUsd: trabajo.cotizacionUsd ?? undefined,
-          referenciaCotizacion: trabajo.referenciaCotizacion ?? undefined,
-          fechaCotizacion: trabajo.fechaCotizacion ?? undefined,
-          realizado: trabajo.estadoTrabajo === "Realizado",
-          estadoTrabajo: trabajo.estadoTrabajo,
-          observacionTrabajo: trabajo.observacionTrabajo ?? "",
-        }));
-        const usdLine = nextTrabajos.find((trabajo) => trabajo.monedaOrigen === "USD" && trabajo.referenciaCotizacion);
-        if (usdLine?.referenciaCotizacion) setSelectedRateCode(usdLine.referenciaCotizacion);
-        const nextFechaIngreso = ficha.fechaIngreso.slice(0, 10) || today();
-        setBaseline(fichaSnapshot({ fechaIngreso: nextFechaIngreso, fechaEntregaEstimada: ficha.fechaEntregaEstimada ?? "", kilometrajeIngreso: ficha.kilometrajeIngreso != null ? String(ficha.kilometrajeIngreso) : "", notes: ficha.observaciones ?? "", iva: ficha.iva, descuentoGlobal: Number(ficha.descuentoGlobal ?? 0), trabajos: nextTrabajos }));
-        setTrabajos(nextTrabajos);
-        setExpandedObservations(new Set(nextTrabajos.filter((trabajo) => trabajo.observacionTrabajo?.trim()).map((trabajo) => trabajo.key)));
+        applyFicha(ficha);
       })
       .catch((reason) => { if (!controller.signal.aborted) notify(reason instanceof Error ? reason.message : "No se pudo cargar la ficha.", "error"); });
     return () => controller.abort();
-  }, [fichaKey, notify, isAdministrator]);
+  }, [fichaKey, notify, applyFicha]);
   useEffect(() => {
     if (!fichaKey) return;
     const controller = new AbortController();
@@ -444,8 +453,6 @@ export function FichaForm({
       return notify("Cada trabajo necesita una descripción.", "error");
     if (!budget.descuentoGlobalValido)
       return notify("El descuento global no puede superar el subtotal de trabajos activos.", "error");
-    setSaving(true);
-    try {
       const request: FichaRequest = {
         clienteId: clientId,
         motoId: vehicleId,
@@ -472,7 +479,13 @@ export function FichaForm({
           estadoTrabajo: trabajo.estadoTrabajo ?? (trabajo.realizado ? "Realizado" : "Pendiente"),
           observacionTrabajo: trabajo.observacionTrabajo || undefined,
         })),
+        revision: baseRef.current?.revision,
       };
+    await submit(request, baseRef.current);
+  };
+  const submit = async (request: FichaRequest, base: FichaRequest | null) => {
+    setSaving(true);
+    try {
       const targetFichaId = persistedFichaId ?? fichaKey;
       let ficha = targetFichaId
         ? await api<FichaResponse>(`/fichas/${targetFichaId}`, {
@@ -484,6 +497,9 @@ export function FichaForm({
           body: JSON.stringify(request),
         });
       setPersistedFichaId(ficha.id);
+      setConflict(null);
+      // Si fallan las fotos, el formulario queda con los ids ya guardados.
+      applyFicha(ficha);
       if (photos.length) {
         await Promise.all(
           photos.map(async ({ file, idempotencyKey }) =>
@@ -502,6 +518,17 @@ export function FichaForm({
       }
       onSave(ficha);
     } catch (reason) {
+      const targetId = persistedFichaId ?? fichaKey;
+      if (reason instanceof ApiError && reason.code === "FICHA_MODIFICADA" && targetId && base) {
+        try {
+          const guardada = await api<FichaResponse>(`/fichas/${targetId}`);
+          setConflict((previous) => ({ base, mia: request, guardada, intento: (previous?.intento ?? 0) + 1 }));
+          return;
+        } catch {
+          // Si no se puede leer la versión guardada, queda el aviso de abajo.
+        }
+      }
+      setConflict(null);
       notify(
         reason instanceof Error
           ? reason.message
@@ -918,6 +945,16 @@ export function FichaForm({
         }}
       />
       <ActionNoticeDialog notice={actionNotice} onClose={() => setActionNotice(null)} />
+      {conflict && <FichaConflictDialog
+        key={conflict.intento}
+        base={conflict.base}
+        mia={conflict.mia}
+        guardada={draftDeFicha(conflict.guardada)}
+        saving={saving}
+        onClose={() => setConflict(null)}
+        onDiscard={() => { applyFicha(conflict.guardada); setConflict(null); }}
+        onSave={(request) => void submit(request, draftDeFicha(conflict.guardada))}
+      />}
       <ConfirmModal
         open={closeConfirmation}
         title="¿Cerrar ficha?"

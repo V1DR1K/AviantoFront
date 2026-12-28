@@ -80,7 +80,7 @@ export function WorkshopIntakeRemovalDialog({
         </dl>
         <p className="workshop-intake-removal-message">
           {moto.estado !== "Ingresada Taller" && <>La ficha abierta quedará <strong>Cancelada</strong>. </>}
-          La moto volverá a <strong>Disponible</strong>. Su perfil y su historial se conservan. No se puede sacar si tiene pagos o pedidos de repuestos activos.
+          La moto volverá a <strong>Disponible</strong>. Su perfil y su historial se conservan. No se puede sacar si tiene pagos o pedidos de repuestos en curso.
         </p>
       </div>
       <div className="workshop-intake-removal-actions">
@@ -111,9 +111,9 @@ export function motivoNoSacar(
   return null;
 }
 
-/** Cartel para el rechazo del backend (pagos, pedidos de repuestos activos, cambios de estado). */
+/** Cartel para el rechazo del backend (pagos, pedidos de repuestos en curso, cambios de estado). */
 export const rechazoAlSacar = (reason: string): ActionNotice => ({
   title: "No se pudo sacar del Taller",
   reason,
-  nextStep: "Si tiene pagos, anulalos; si tiene pedidos de repuestos, cancelalos. Después volvé a intentar.",
+  nextStep: "Si tiene pagos, anulalos; si tiene pedidos de repuestos en curso, completalos o cancelalos. Después volvé a intentar.",
 });
