@@ -615,6 +615,8 @@ export function FichaForm({
                         onChange={(event) => {
                           if (trabajo.catalogo) return;
                           updateLine(trabajo.key, { descripcion: event.target.value });
+                          // La búsqueda lanzada al entrar al campo no debe pisar a la de lo que se escribe ahora.
+                          workSearchController.current?.abort();
                           setWorkQuery(event.target.value);
                           setWorkOpen(trabajo.key);
                         }}

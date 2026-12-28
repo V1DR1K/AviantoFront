@@ -60,7 +60,8 @@ export async function download(
   filename: string,
   params?: Record<string, string | number | boolean | undefined>,
 ) {
-  const response = await authenticatedFetch(apiUrl(path, params));
+  // Armar un Excel o PDF puede tardar bastante más que una consulta.
+  const response = await authenticatedFetch(apiUrl(path, params), {}, { timeoutMs: 180_000, reintentos: 0 });
   if (!response.ok) {
     const message = await messageFor(response);
     notifyApiError(message, response.status);
@@ -78,7 +79,7 @@ export async function download(
 }
 
 export async function objectUrl(path: string) {
-  const response = await authenticatedFetch(apiUrl(path));
+  const response = await authenticatedFetch(apiUrl(path), {}, { timeoutMs: 60_000 });
   if (!response.ok) throw new ApiError(await messageFor(response), response.status);
   return URL.createObjectURL(await response.blob());
 }
