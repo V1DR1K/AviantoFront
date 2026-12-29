@@ -1063,3 +1063,9 @@
     display: none;
   }
 }
+/* Trabajos en dólares: la cotización va debajo, a lo ancho, y los importes no se parten por la mitad. */
+.ficha-detail-page .detail-work-exchange { grid-column: 2 / -1; justify-self: start; }
+.ficha-detail-page .detail-work-meta > span.detail-work-price { overflow-wrap: normal; }
+@media (max-width: 767px) {
+  .ficha-detail-page .detail-work-meta > span.detail-work-price { width: max-content; max-width: 92px; }
+}

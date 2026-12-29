@@ -179,7 +179,7 @@
 
   .modal-actions {
     position: sticky;
-    bottom: 0;
+    bottom: -22px; /* Compensa el padding del contenido para que no se asome nada debajo. */
     z-index: 2;
     margin: 16px -18px -22px;
     padding: 14px 18px calc(14px + env(safe-area-inset-bottom));

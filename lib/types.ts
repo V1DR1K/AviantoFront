@@ -64,6 +64,7 @@ export interface MarcaMotoResponse { id: string; nombre: string; activo: boolean
 export interface CategoriaResponse { id: string; nombre: string; activo: boolean; createdAt?: string; updatedAt?: string; }
 export interface UsuarioResponse {
   id: string;
+  username: string;
   nombre: string;
   email: string;
   rol: string;

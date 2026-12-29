@@ -23,3 +23,6 @@
 @media (max-width: 640px) {
   .roles-permissions { grid-template-columns: 1fr; }
 }
+.roles-form-fields label { display: grid; gap: 6px; color: var(--color-label); font-weight: 700; }
+.roles-form-fields input,
+.roles-form-fields textarea { width: 100%; min-height: 44px; padding: 10px; border: 1px solid var(--border-field); border-radius: var(--radius-field); background: var(--brand-white); color: var(--brand-blue); font: inherit; font-weight: 500; }
