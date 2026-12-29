@@ -59,7 +59,7 @@ export function RepuestosView({
   const refresh = () => void api<PageResponse<RepuestoResponse>>("/repuestos", {}, { ...repuestoParams, page: page - 1, size: 20 }).then(setResult).catch((err) => notify(errorMessage(err), "error"));
   const loadVehicles = useCallback(async (clienteId: string) => { const r = await api<PageResponse<MotovehiculoResponse>>("/motovehiculos", {}, { clienteId, size: 100, activo: true }); return r.content.filter((moto) => moto.ingresada && moto.seccion === "Taller"); }, []);
   const toggleDirection = () => setDirection((d) => (d === "ASC" ? "DESC" : "ASC"));
-  useEffect(() => { if (createPrefill) loadClients(); }, [createPrefill]);
+  useEffect(() => { if (createPrefill || startCreate) loadClients(); }, [createPrefill, startCreate]);
   return (
     <AviantoPage>
       <AviantoPageHeader title="Pedidos de repuestos" description="Control de compras, recepción y pago de repuestos y accesorios." actions={(can("pedidos.crear") ? <button className="button primary" onClick={() => { setCreateOpen(true); loadClients(); }}><Plus size={19} />Nuevo pedido</button> : null)} />
