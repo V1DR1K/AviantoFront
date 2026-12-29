@@ -944,6 +944,7 @@
   width: 100%;
   margin-top: var(--space-3);
 }
+.avianto-ficha-form .section-add-row-top { margin: 0 0 var(--space-3); }
 @media (max-width: 767px) {
   .avianto-ficha-form .section-add-after-list { width: 100%; }
 }

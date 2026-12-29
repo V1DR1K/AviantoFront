@@ -363,7 +363,6 @@ export function FichaForm({
   const addTrabajo = (r?: Partial<Line>) => {
     const key = crypto.randomUUID();
     setTrabajos((previous) => [
-      ...previous,
       {
         key,
         descripcion: "",
@@ -376,6 +375,7 @@ export function FichaForm({
         realizado: false,
         ...r,
       },
+      ...previous,
     ]);
     requestAnimationFrame(() => workInputRefs.current[key]?.focus());
   };
@@ -598,6 +598,7 @@ export function FichaForm({
              <div className="form-section-heading">
                <h2 className="form-section-title">2. Trabajos a realizar</h2>
               </div>
+             {hasFormPermission && trabajos.length > 0 && <div className="section-add-row section-add-row-top"><button className={`text-button section-add-button section-add-after-list${editable ? "" : " action-unavailable"}`} type="button" onClick={() => tryFormAction("Agregar trabajo", () => addTrabajo())}><Plus size={17} />Agregar trabajo</button></div>}
               <div className="line-items">
               {trabajos.map((trabajo) => (
                   <div className={`line-item${workStateClass(trabajo.estadoTrabajo, trabajo.realizado)}${workOpen === trabajo.key ? " is-work-open" : ""}`} key={trabajo.key}>
