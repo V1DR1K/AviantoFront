@@ -102,7 +102,7 @@ export function AviantoSidebarNavigation({
         })}
       </nav>
       <div className="avianto-nav-footer">
-        {isDrawer && (
+        {isDrawer && can("motos.ingresar_taller") && (
           <button type="button" className="button primary avianto-nav-intake" onClick={() => { onIntake(); onClose?.(); }}>
             + Ingresar moto
           </button>

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePermission } from "./permissions-context";
 import { ArrowDownUp, Download, Edit3, Eye, Filter, Plus, Trash2 } from "lucide-react";
 import { api, download } from "../lib/api";
-import { GANANCIA_REPUESTOS_PCT, integerInput, money, parseIntegerInput, parsePrice, precioFinal, priceInput } from "../lib/format";
+import { amountText, GANANCIA_REPUESTOS_PCT, integerInput, money, parseIntegerInput, parsePrice, precioFinal, priceInput } from "../lib/format";
 import { daysAgoInAr, formatDateInAr, todayInAr } from "../lib/dates";
 import type {
   ClienteResponse,
@@ -209,8 +209,10 @@ export function CreateRepuestoDialog({
   const subtotalCosto = rows.reduce((sum, row) => sum + Number(row.cantidad) * parsePrice(row.precio), 0);
   const subtotalVenta = rows.reduce((sum, row) => sum + Number(row.cantidad) * precioFinal(parsePrice(row.precio)), 0);
   const save = async () => {
-    const items = rows.filter((row) => row.descripcion.trim() && Number(row.cantidad) > 0);
-    if (!clientId || !motoId || !items.length) return onError("Seleccioná cliente, moto y al menos un ítem.");
+    const items = rows.filter((row) => row.descripcion.trim());
+    if (!clientId || !motoId) return onError("Seleccioná cliente y moto.");
+    if (!items.length) return onError("Cargá al menos un ítem con su descripción.");
+    if (items.some((item) => !(parseIntegerInput(item.cantidad) > 0))) return onError("La cantidad de cada ítem tiene que ser mayor que cero.");
     setSaving(true);
     try {
       const repuesto = initial
@@ -231,7 +233,7 @@ export function CreateRepuestoDialog({
     <Dialog open={open} title={initial ? "Editar pedido de repuesto" : "Nuevo pedido de repuesto"} onClose={onClose} size="xl" dirty={Boolean(clientId || motoId || proveedor || rows.some((row) => row.descripcion || row.precio !== ""))}>
       <form className="record-form repuesto-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
         <div className="repuesto-pick">
-          <SelectField label="Cliente" value={clientId} onChange={changeClient} required placeholder="Seleccionar" options={clients.map((client) => ({ value: client.id, label: client.nombre }))} />
+          <SelectField label="Cliente" value={clientId} onChange={changeClient} required placeholder="Seleccionar" options={clients.map((client) => ({ value: client.id, label: [client.nombre, client.documento ? `DNI ${client.documento}` : client.telefono].filter(Boolean).join(" · ") }))} />
           <SelectField label="Moto" value={motoId} onChange={changeMoto} required disabled={!clientId} placeholder="Seleccionar" options={motoOptions.map((moto) => ({ value: moto.id, label: `${moto.marca} ${moto.modelo} · ${moto.patente}` }))} />
           <SelectField label="Ficha (opcional)" value={fichaId} onChange={changeFicha} disabled={!motoId} placeholder="Sin ficha" options={fichas.map((ficha) => ({ value: ficha.id, label: `${ficha.numero} · ${ficha.estado} · ${date(ficha.fechaIngreso)}` }))} />
           <label>Proveedor<input value={proveedor} onChange={(event) => setProveedor(event.target.value)} /></label>
@@ -244,7 +246,7 @@ export function CreateRepuestoDialog({
               <SelectField value={row.tipo} onChange={(value) => setRow(row.key, { tipo: value as typeof row.tipo })} ariaLabel="Tipo" options={[{ value: "Repuesto", label: "Repuesto" }, { value: "Accesorio", label: "Accesorio" }]} />
               <SelectField value={row.fichaTrabajoId ?? ""} onChange={(value) => setRow(row.key, { fichaTrabajoId: value || undefined })} ariaLabel="Trabajo" disabled={!fichaId} placeholder="Sin trabajo" options={[...fichaTrabajos.map((trabajo) => ({ value: trabajo.id, label: trabajo.descripcion })), ...(row.fichaTrabajoId && !fichaTrabajos.some((trabajo) => trabajo.id === row.fichaTrabajoId) ? [{ value: row.fichaTrabajoId, label: "Trabajo quitado de la ficha" }] : [])]} />
               <input type="text" inputMode="numeric" min="1" value={integerInput(row.cantidad)} onChange={(event) => setRow(row.key, { cantidad: event.target.value })} onBlur={() => setRow(row.key, { cantidad: String(parseIntegerInput(row.cantidad)) })} aria-label="Cantidad" />
-              <input inputMode="decimal" value={priceInput(row.precio)} onChange={(event) => setRow(row.key, { precio: event.target.value })} placeholder="Precio" aria-label="Precio" />
+              <input inputMode="decimal" value={priceInput(row.precio)} onChange={(event) => setRow(row.key, { precio: amountText(event.target.value) })} placeholder="Precio" aria-label="Precio" />
               <span className="repuesto-money"><strong>{money(Number(row.cantidad) * parsePrice(row.precio))}</strong><small>{money(Number(row.cantidad) * precioFinal(parsePrice(row.precio)))} final</small></span>
               <button type="button" className="remove-item" aria-label="Quitar ítem" onClick={() => setRows((all) => all.filter((r) => r.key !== row.key))}>×</button>
             </div>

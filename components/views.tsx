@@ -147,7 +147,9 @@ export function Dashboard({
       setIntakeRemovalSaving(false);
     }
   };
+  const canSeeSummary = can("dashboard.ver");
   useEffect(() => {
+    if (!canSeeSummary) return;
     void Promise.all([
       api<TallerResponse>("/dashboard/taller"),
       api<DashboardFichasResponse>("/dashboard/fichas"),
@@ -155,7 +157,7 @@ export function Dashboard({
     ])
       .then(([nextTaller, nextFichas, nextVentas]) => { setTaller(nextTaller); setFichasAgrupadas(nextFichas); setVentas(nextVentas); setLoadError(null); })
       .catch((reason) => { setLoadError(errorMessage(reason)); notify(errorMessage(reason), "error"); });
-  }, [notify, reloadKey]);
+  }, [notify, reloadKey, canSeeSummary]);
   const talleres = taller?.estados ?? [];
   const ventasEstados = ventas?.estados ?? [];
   const motos = talleres.find((item) => item.estado === tab)?.motos ?? [];
@@ -176,7 +178,7 @@ export function Dashboard({
           {can("motos.ingresar_taller") && <button type="button" className="avianto-mobile-cta" onClick={onIntake}>+&nbsp; Ingresar moto</button>}
         </section>
         <h2 className="avianto-red-heading">Resumen</h2>
-        <div className="avianto-screen-body">
+        {!canSeeSummary ? <EmptyState title="Resumen no disponible" body="Tu usuario no tiene acceso al resumen. Usá el menú para ir a tus secciones." /> : <div className="avianto-screen-body">
           <div className="avianto-segmented" role="group" aria-label="Circuito del dashboard">
             <button type="button" aria-pressed={section === "taller"} className={section === "taller" ? "active" : ""} onClick={() => changeSection("taller")}>Taller</button>
             <button type="button" aria-pressed={section === "ventas"} className={section === "ventas" ? "active" : ""} onClick={() => changeSection("ventas")}>Ventas</button>
@@ -188,7 +190,7 @@ export function Dashboard({
             <MetricCard label={section === "ventas" ? "Vendidas" : "Entregadas"} value={metric(section === "ventas" ? salesCount("Vendida") : count("Entregada"))} detail={section === "ventas" ? "Venta completada" : "Entrega registrada"} tone="red" />
           </div>}
           {loadError ? <EmptyState title="No se pudo cargar el resumen" body={loadError} action={<button className="button secondary" onClick={() => setReloadKey((key) => key + 1)}>Reintentar</button>} /> : !taller && <LoadingState label="Cargando el estado del taller..." />}
-        </div>
+        </div>}
         {taller && fichasAgrupadas && <>
           <div className="avianto-screen-body">
             {section === "taller" && <div className="avianto-segmented" role="group" aria-label="Agrupar resultados">
@@ -281,7 +283,8 @@ export function VentasView({
         {result?.content.length ? <AviantoRecordList label="Fichas de venta" records={result.content.map((sale) => {
           const required = sale.items.filter((item) => item.obligatorio);
           const completed = required.filter((item) => item.estado === "Realizado").length;
-          const appointment = sale.transferencia?.citaFecha ? `${date(sale.transferencia.citaFecha)} · ${sale.transferencia.citaHora?.slice(0, 5) ?? "—"}` : "Sin cita";
+          const transfer = sale.transferencia?.canceladaAt ? null : sale.transferencia;
+          const appointment = transfer?.citaFecha ? `${date(transfer.citaFecha)} · ${transfer.citaHora?.slice(0, 5) ?? "—"}` : "Sin cita";
           const abierta = abiertas.has(sale.id);
           return { id: sale.id, title: sale.numero, label: "Venta", fields: abierta ? [
             { label: "Moto", value: sale.patente, wide: true },
@@ -292,7 +295,7 @@ export function VentasView({
             { label: sale.estado === "Vendida" ? "Comprador final" : sale.estado === "Cancelada" ? "Comprador registrado" : "Comprador prospectivo", value: sale.comprador ?? "Sin comprador", wide: true },
             { label: "Estado", value: <StatusBadge status={sale.estado} /> },
             { label: "Carpeta", value: <>{required.length ? `${completed}/${required.length} obligatorios` : "Sin ítems obligatorios"}<small>{sale.obligatoriosCompletos ? "Completa" : "Incompleta"}</small></> },
-            { label: "Cita", value: <>{appointment}<small>{sale.transferencia?.asistenciaAt ? "Asistencia confirmada" : sale.transferencia ? "Asistencia pendiente" : "Esperando transferencia"}</small></> },
+            { label: "Cita", value: <>{appointment}<small>{transfer?.asistenciaAt ? "Asistencia confirmada" : transfer ? "Asistencia pendiente" : "Esperando transferencia"}</small></> },
             { label: "Actualizada", value: date(sale.actualizadaEn) },
           ], actions: <><button type="button" className="text-button" onClick={() => onOpenSale(sale)} aria-label={`Abrir ficha de venta ${sale.numero}`}><FileText size={17} />Abrir venta</button><button type="button" className="text-button secondary" aria-expanded={abierta} onClick={() => alternarFaltantes(sale.id)} aria-label={`${abierta ? "Ocultar" : "Ver"} faltantes de ${sale.patente}`}><ListChecks size={17} />{abierta ? "Ocultar faltantes" : "Ver faltantes"}</button><button type="button" className="text-button secondary" onClick={() => onOpenMoto(sale.motoId)} aria-label={`Ver moto ${sale.patente}`}><Eye size={17} />Ver moto</button></> };
         })} /> : loadError ? <EmptyState title="No se pudieron cargar las fichas de venta" body={loadError} action={<button className="button secondary" onClick={() => setReloadKey((value) => value + 1)}>Reintentar</button>} /> : result ? <EmptyState title={`Sin fichas ${emptyLabel}`} body={query ? "Probá con otra búsqueda." : "No hay fichas de venta dentro de los filtros seleccionados."} /> : <LoadingState label="Cargando fichas de venta..." />}

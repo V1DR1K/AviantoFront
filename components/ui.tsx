@@ -74,6 +74,8 @@ function useModalFocus(open: boolean, onClose: () => void) {
   }, [open]);
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {
+      // Con un desplegable abierto, Escape cierra solo el desplegable.
+      if ((event.target as HTMLElement).matches('.select-trigger[aria-expanded="true"]')) return;
       event.preventDefault();
       onClose();
       return;

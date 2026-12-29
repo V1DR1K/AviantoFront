@@ -174,6 +174,10 @@ export function AppController() {
     lastToast.current = { message, tone, at: now };
     setToast({ message, tone });
   }, []);
+  // Con una ficha sin guardar, salir por el menú pide confirmación.
+  const unsavedFicha = useRef(false);
+  const [pendingExit, setPendingExit] = useState<{ go: () => void } | null>(null);
+  const markUnsavedFicha = useCallback((dirty: boolean) => { unsavedFicha.current = dirty; }, []);
   const route = routeState(pathname || "/", urlSearch);
 
   useEffect(() => {
@@ -265,6 +269,10 @@ export function AppController() {
     if (!canOpenPage(session, page)) return navigate("/app");
     navigate(pathForPage(page));
   };
+  const guardExit = (go: () => void) => {
+    if (unsavedFicha.current) setPendingExit({ go });
+    else go();
+  };
   const openFicha = (ficha: FichaResponse, returnTo?: string) => { const params = new URLSearchParams(); if (returnTo) params.set("returnTo", returnTo); navigate(`/fichas/${ficha.id}${params.size ? `?${params}` : ""}`); };
   const openMoto = (id: string, returnTo?: string, tab?: RouteState["tab"]) => { const params = new URLSearchParams(); if (returnTo) params.set("returnTo", returnTo); if (tab) params.set("tab", tab); navigate(`/motos/${id}${params.size ? `?${params}` : ""}`); };
   const openRepuesto = (repuesto: { id: string }, returnTo?: string) => { const params = new URLSearchParams(); if (returnTo) params.set("returnTo", returnTo); navigate(`/repuestos/${repuesto.id}${params.size ? `?${params}` : ""}`); };
@@ -288,12 +296,13 @@ export function AppController() {
     navigate(`/repuestos/nuevo?${params}`);
   };
   const openRepuestoById = (id: string, returnTo?: string) => openRepuesto({ id }, returnTo);
-   const currentPage = canOpenPage(session, route.page) ? route.page : "dashboard";
+  // Justo después de ingresar la ruta sigue siendo /login: se muestra Inicio y no otra pantalla.
+  const currentPage = route.page !== "login" && canOpenPage(session, route.page) ? route.page : "dashboard";
   let content: ReactNode;
   if (currentPage === "create") {
-      content = route.initialMotoId ? <FichaForm isAdministrator={session.user.rol === "ADMINISTRACION"} key={`${pathname}?${urlSearch}`} initialMotoId={route.initialMotoId} onClose={() => navigate(route.returnTo || "/perfiles")} onSave={(ficha) => { notify("Ficha creada correctamente."); setRefreshKey((key) => key + 1); openFicha(ficha, route.returnTo); }} notify={notify} /> : <ProfilesView onIntake={(plate) => navigate(`/ingresar?returnTo=%2Fperfiles&base=profiles${plate ? `&dominio=${encodeURIComponent(plate)}` : ""}`)} onOpen={openMoto} onOpenSale={(id) => openSaleForMoto(id, "/perfiles")} notify={notify} />;
+      content = route.initialMotoId ? <FichaForm onDirtyChange={markUnsavedFicha} isAdministrator={session.user.rol === "ADMINISTRACION"} key={`${pathname}?${urlSearch}`} initialMotoId={route.initialMotoId} onClose={() => navigate(route.returnTo || "/perfiles")} onSave={(ficha) => { notify("Ficha creada correctamente."); setRefreshKey((key) => key + 1); openFicha(ficha, route.returnTo); }} notify={notify} /> : <ProfilesView onIntake={(plate) => navigate(`/ingresar?returnTo=%2Fperfiles&base=profiles${plate ? `&dominio=${encodeURIComponent(plate)}` : ""}`)} onOpen={openMoto} onOpenSale={(id) => openSaleForMoto(id, "/perfiles")} notify={notify} />;
   } else if (currentPage === "edit" && route.fichaId) {
-     content = <FichaForm isAdministrator={session.user.rol === "ADMINISTRACION"} key={route.fichaId} fichaKey={route.fichaId} onClose={() => navigate(route.returnTo || "/fichas")} onSave={() => { notify("Ficha actualizada correctamente."); setRefreshKey((key) => key + 1); navigate(route.returnTo || "/fichas"); }} notify={notify} />;
+     content = <FichaForm onDirtyChange={markUnsavedFicha} isAdministrator={session.user.rol === "ADMINISTRACION"} key={route.fichaId} fichaKey={route.fichaId} onClose={() => navigate(route.returnTo || "/fichas")} onSave={() => { notify("Ficha actualizada correctamente."); setRefreshKey((key) => key + 1); navigate(route.returnTo || "/fichas"); }} notify={notify} />;
   } else if (currentPage === "dashboard") {
         content = <Dashboard onIntake={() => navigate("/ingresar?returnTo=%2Fapp&base=dashboard")} onSelect={(ficha) => openFicha(ficha, "/app")} onOpenMoto={(id) => openMoto(id, "/app")} userName={session.user.nombre} notify={notify} />;
   } else if (currentPage === "taller-dashboard") {
@@ -339,14 +348,13 @@ export function AppController() {
     <PermissionsProvider permisos={session.user.permisos}>
     <AppShell
       page={normalizeNavigationPage(currentPage)}
-      onPage={navigatePage}
-       onIntake={() => navigate("/ingresar?returnTo=%2Fapp&base=dashboard")}
+      onPage={(page) => guardExit(() => navigatePage(page))}
+       onIntake={() => guardExit(() => navigate("/ingresar?returnTo=%2Fapp&base=dashboard"))}
       session={session}
-      onLogout={async () => {
-        await logout();
+      onLogout={() => guardExit(() => void logout().then(() => {
         notify("Sesión cerrada.");
         setSession(null);
-      }}
+      }))}
     >
       {content}
       <ConfirmModal
@@ -368,6 +376,14 @@ export function AppController() {
                throw reason;
              });
          }}
+      />
+      <ConfirmModal
+        open={Boolean(pendingExit)}
+        title="¿Salir sin guardar?"
+        body="Hay información sin guardar en la ficha. Si salís ahora, se perderá."
+        confirmLabel="Sí, salir"
+        onClose={() => setPendingExit(null)}
+        onConfirm={() => { const exit = pendingExit; setPendingExit(null); unsavedFicha.current = false; exit?.go(); }}
       />
        <IntakeView key={`${route.intake ? "open" : "closed"}-${route.initialPlate ?? ""}-${route.returnTo ?? ""}`} open={Boolean(route.intake)} initialPlate={route.initialPlate} onClose={() => navigate(route.returnTo || "/app")} onOpenProfile={(id) => openMoto(id, route.returnTo || "/perfiles")} canStartSale={session.user.rol === "ADMINISTRACION"} notify={notify} />
       <Toast notification={toast} onClose={() => setToast(null)} />

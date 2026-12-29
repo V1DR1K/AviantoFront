@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePermission } from "./permissions-context";
 import { Camera, Check, Plus, Save, X } from "lucide-react";
 import { api, ApiError, objectUrl } from "../lib/api";
-import { foreignMoney, integerInput, money, parseIntegerInput, parsePrice, paymentAmount, priceDraft, priceInput, roundMoney } from "../lib/format";
+import { amountText, foreignMoney, integerInput, money, parseIntegerInput, parsePrice, paymentAmount, priceDraft, priceInput, roundMoney } from "../lib/format";
 import { todayInAr } from "../lib/dates";
 import { normalizeSearchText } from "../lib/search";
 import { calculateCurrencyTotals, calculateFichaBudget, calculateUnitDiscount, normalizeDiscountPercentage, percentageFromDiscount } from "../lib/ficha-budget";
@@ -103,6 +103,7 @@ export function FichaForm({
   fichaKey,
   initialMotoId,
   notify,
+  onDirtyChange,
 }: {
   isAdministrator: boolean;
   onClose: () => void;
@@ -110,6 +111,7 @@ export function FichaForm({
   fichaKey?: string | null;
   initialMotoId?: string | null;
   notify: Notify;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const can = usePermission();
   const editing = Boolean(fichaKey);
@@ -354,6 +356,10 @@ export function FichaForm({
   const isDirty = editing
     ? (baseline !== null && fichaSnapshot({ fechaIngreso, fechaEntregaEstimada, kilometrajeIngreso, notes, iva, descuentoGlobal, trabajos }) !== baseline) || photos.length > 0
     : hasDraftContent;
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
   useEffect(() => {
     if (!isDirty) return;
     const warnBeforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
@@ -644,8 +650,9 @@ export function FichaForm({
                          disabled={!editable}
                          onFocus={() => setPriceDrafts((all) => ({ ...all, [trabajo.key]: all[trabajo.key] ?? priceDraft(trabajo.monedaOrigen === "USD" ? trabajo.precioOrigen : trabajo.precioUnitario) }))}
                          onChange={(event) => {
-                           setPriceDrafts((all) => ({ ...all, [trabajo.key]: event.target.value }));
-                           updateLinePrice(trabajo, event.target.value);
+                           const value = amountText(event.target.value);
+                           setPriceDrafts((all) => ({ ...all, [trabajo.key]: value }));
+                           updateLinePrice(trabajo, value);
                          }}
                          onBlur={() => setPriceDrafts((all) => {
                            const next = { ...all };
@@ -806,7 +813,7 @@ export function FichaForm({
               totalPresupuesto={totalPresupuesto}
               totalesPorMoneda={totalesPorMoneda}
               descuentoGlobalError={descuentoGlobalExcedeSubtotal ? "El descuento supera el subtotal de trabajos activos." : undefined}
-              descuentoControl={<input className="ficha-budget-global-discount" type="text" inputMode="decimal" aria-label="Descuento global en pesos" aria-invalid={descuentoGlobalExcedeSubtotal} aria-describedby={descuentoGlobalExcedeSubtotal ? "budget-global-discount-error" : undefined} value={globalDiscountDraft ?? priceInput(descuentoGlobal)} disabled={!editable || !hasFormPermission} onFocus={() => setGlobalDiscountDraft(priceDraft(descuentoGlobal))} onChange={(event) => { const value = event.target.value; const parsed = parsePrice(value); const capped = roundMoney(Math.min(subtotal, Math.max(0, parsed))); setGlobalDiscountDraft(parsed > subtotal ? String(capped) : value); setDescuentoGlobal(capped); }} onBlur={() => setGlobalDiscountDraft(null)} />}
+              descuentoControl={<input className="ficha-budget-global-discount" type="text" inputMode="decimal" aria-label="Descuento global en pesos" aria-invalid={descuentoGlobalExcedeSubtotal} aria-describedby={descuentoGlobalExcedeSubtotal ? "budget-global-discount-error" : undefined} value={globalDiscountDraft ?? priceInput(descuentoGlobal)} disabled={!editable || !hasFormPermission} onFocus={() => setGlobalDiscountDraft(priceDraft(descuentoGlobal))} onChange={(event) => { const value = amountText(event.target.value); const parsed = parsePrice(value); const capped = roundMoney(Math.min(subtotal, Math.max(0, parsed))); setGlobalDiscountDraft(parsed > subtotal ? String(capped) : value); setDescuentoGlobal(capped); }} onBlur={() => setGlobalDiscountDraft(null)} />}
             />
           </section>
           <section className="form-section">

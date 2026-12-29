@@ -1,28 +1,32 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Menu, Pencil } from "lucide-react";
 import { BrandLogo } from "./brand-logo";
+import { pagePermission } from "./avianto-navigation";
+import { usePermission } from "./permissions-context";
 
 export type AviantoTab = { id: string; label: string };
 
 export function AviantoHeader({ onMenu, onHome, onIntake }: { onMenu: () => void; onHome: () => void; onIntake: () => void }) {
+  const can = usePermission();
   return (
     <header className="avianto-mobile-header">
       <button type="button" className="avianto-menu-button" aria-label="Abrir menú" onClick={onMenu}><Menu size={24} /></button>
       <button type="button" className="avianto-mobile-logo" aria-label="Ir al inicio" onClick={onHome}><BrandLogo variant="color" size="sm" /></button>
-      <button type="button" className="avianto-intake-button" onClick={onIntake}><span aria-hidden="true">+</span> Ingresar moto</button>
+      {can("motos.ingresar_taller") && <button type="button" className="avianto-intake-button" onClick={onIntake}><span aria-hidden="true">+</span> Ingresar moto</button>}
     </header>
   );
 }
 
 export function BottomNavigation({ page, onPage, onMenu }: { page: string; onPage: (page: string) => void; onMenu: () => void }) {
+  const can = usePermission();
   const items = [
     { id: "repuestos", label: "Pedidos", artwork: "/brand/avianto-svg/nav-pedidos.svg" },
     { id: "dashboard", label: "Inicio", artwork: "/brand/avianto-svg/nav-home.svg" },
     { id: "profiles", label: "Perfiles", artwork: "/brand/avianto-svg/nav-profiles.svg" },
     { id: "orders", label: "Fichas", artwork: "/brand/avianto-svg/nav-orders.svg" },
-  ];
+  ].filter(({ id }) => !pagePermission[id] || can(pagePermission[id]));
   return (
-    <nav className="avianto-bottom-navigation" aria-label="Navegación móvil">
+    <nav className="avianto-bottom-navigation" aria-label="Navegación móvil" style={{ gridTemplateColumns: `repeat(${items.length + 1}, minmax(0, 1fr))` }}>
       <button type="button" className={page === "more" ? "active" : ""} aria-label="Más opciones" aria-current={page === "more" ? "page" : undefined} onClick={onMenu}>
         <span className="avianto-bottom-art" style={{ "--avianto-nav-art": "url('/brand/avianto-svg/nav-more.svg')" } as CSSProperties} aria-hidden="true" />
         <span className="avianto-bottom-label">Más</span>

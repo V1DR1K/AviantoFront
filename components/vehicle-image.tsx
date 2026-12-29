@@ -52,7 +52,7 @@ export function VehicleImage({ motoId, version, tamano, eager = false, className
 export function VehiclePhotoField({ current, change, onChange, onError }: { current?: { motoId: string; version?: string | null } | null; change: VehiclePhotoChange | null; onChange: (change: VehiclePhotoChange | null) => void; onError: (message: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const hasPhoto = change?.kind === "set" || Boolean(current && change?.kind !== "remove");
+  const hasPhoto = change?.kind === "set" || Boolean(current?.version && change?.kind !== "remove");
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -82,7 +82,7 @@ export function VehiclePhotoField({ current, change, onChange, onError }: { curr
         <div className="vehicle-photo-frame">
           {change?.kind === "set" ? (
             <img src={change.previewUrl} alt="Vista previa de la foto de la moto" />
-          ) : current && change?.kind !== "remove" ? (
+          ) : current?.version && change?.kind !== "remove" ? (
             <VehicleImage motoId={current.motoId} version={current.version} tamano="completa" eager />
           ) : (
             <span className="vehicle-image-placeholder">

@@ -304,3 +304,11 @@
 @media (max-width: 560px) {
   .repuesto-pick { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* En celular, con una ventana abierta el aviso va arriba para no tapar su contenido. */
+@media (max-width: 767px) {
+  body:has(.modal-backdrop) .toast {
+    top: calc(env(safe-area-inset-top) + 8px);
+    bottom: auto;
+  }
+}
