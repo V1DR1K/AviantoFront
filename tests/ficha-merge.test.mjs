@@ -42,15 +42,24 @@ test("quitar un trabajo que la otra persona cambió se pregunta", () => {
   const guardada = ficha([trabajo("1", "Frenos", { estadoTrabajo: "Realizado" }), trabajo("2", "Aceite")]);
 
   assert.equal(combinarFicha(base, mia, guardada).request.trabajos[0].estadoTrabajo, "Realizado");
-  assert.equal(combinarFicha(base, mia, guardada, { "1:quitado": "mia" }).request.trabajos[0].estadoTrabajo, "Cancelado");
+  assert.deepEqual(combinarFicha(base, mia, guardada, { "1:quitado": "mia" }).request.trabajos.map((t) => t.id), ["2"]);
 });
 
 test("un trabajo que la otra persona quitó solo vuelve como uno nuevo si se elige", () => {
   const base = ficha([trabajo("1", "Frenos")]);
   const mia = ficha([trabajo("1", "Frenos", { precioOrigen: 150 })]);
-  const guardada = ficha([trabajo("1", "Frenos", { estadoTrabajo: "Cancelado" })]);
+  const guardada = ficha([]);
 
-  assert.equal(combinarFicha(base, mia, guardada).request.trabajos.length, 1);
+  assert.equal(combinarFicha(base, mia, guardada).request.trabajos.length, 0);
   const { request } = combinarFicha(base, mia, guardada, { "1:cancelado": "mia" });
-  assert.deepEqual(request.trabajos.map((t) => [t.id, t.estadoTrabajo]), [["1", "Cancelado"], [undefined, "Pendiente"]]);
+  assert.deepEqual(request.trabajos.map((t) => [t.id, t.estadoTrabajo]), [[undefined, "Pendiente"]]);
+});
+
+test("un trabajo que la otra persona quitó y yo no toqué no vuelve", () => {
+  const base = ficha([trabajo("1", "Frenos"), trabajo("2", "Aceite")]);
+  const { request, conflictos, suyos } = combinarFicha(base, base, ficha([trabajo("2", "Aceite")]));
+
+  assert.equal(conflictos.length, 0);
+  assert.deepEqual(request.trabajos.map((t) => t.id), ["2"]);
+  assert.deepEqual(suyos, ["Quitó «Frenos»"]);
 });

@@ -81,7 +81,6 @@ const grupos: Grupo[] = [
 ];
 
 const iguales = (a: FichaTrabajoRequest, b: FichaTrabajoRequest) => grupos.every((grupo) => grupo.firma(a) === grupo.firma(b));
-const cancelado = (t: FichaTrabajoRequest) => t.estadoTrabajo === "Cancelado";
 const resumen = (t: FichaTrabajoRequest) => grupos.slice(1, 3).map((grupo) => grupo.mostrar(t)).join(", ");
 
 export function combinarFicha(
@@ -131,18 +130,12 @@ export function combinarFicha(
     }
     if (!mio) {
       // Lo quité del formulario.
-      let quitar = !cancelado(suyo);
-      if (quitar && !iguales(suyo, antes)) {
+      let quitar = true;
+      if (!iguales(suyo, antes)) {
         quitar = elegir({ id: `${id}:quitado`, titulo: `Quitaste «${antes.descripcion}» y la otra persona lo cambió`, mia: "Quitarlo", guardada: `Dejarlo: ${resumen(suyo)}` }) === "mia";
-      } else if (quitar) mios.push(`Quitaste «${antes.descripcion}»`);
-      request.trabajos.push(quitar ? { ...suyo, estadoTrabajo: "Cancelado" } : suyo);
-      continue;
-    }
-    if (cancelado(suyo) && !cancelado(antes) && !cancelado(mio) && !iguales(mio, antes)) {
-      // Un trabajo cancelado no se reactiva: si gana lo mío, se carga de nuevo.
-      const eleccion = elegir({ id: `${id}:cancelado`, titulo: `La otra persona quitó «${antes.descripcion}» y vos lo cambiaste`, mia: `Cargarlo de nuevo: ${resumen(mio)}`, guardada: "Dejarlo quitado" });
-      request.trabajos.push(suyo);
-      if (eleccion === "mia") agregadosMios.push({ ...mio, id: undefined });
+      } else mios.push(`Quitaste «${antes.descripcion}»`);
+      // Al no enviarlo, el backend lo quita.
+      if (!quitar) request.trabajos.push(suyo);
       continue;
     }
     const combinado: FichaTrabajoRequest = { ...suyo };
@@ -160,6 +153,20 @@ export function combinarFicha(
       for (const clave of grupo.claves) Object.assign(combinado, { [clave]: mio[clave] });
     }
     request.trabajos.push(combinado);
+  }
+
+  // Los que la otra persona quitó ya no vienen en la ficha guardada.
+  const guardadosPorId = porId(guardada);
+  for (const [id, mio] of miosPorId) {
+    const antes = antesPorId.get(id);
+    if (!antes || guardadosPorId.has(id)) continue;
+    if (iguales(mio, antes)) {
+      suyos.push(`Quitó «${antes.descripcion}»`);
+      continue;
+    }
+    // Un trabajo quitado no se reactiva: si gana lo mío, se carga de nuevo.
+    const eleccion = elegir({ id: `${id}:cancelado`, titulo: `La otra persona quitó «${antes.descripcion}» y vos lo cambiaste`, mia: `Cargarlo de nuevo: ${resumen(mio)}`, guardada: "Dejarlo quitado" });
+    if (eleccion === "mia") agregadosMios.push({ ...mio, id: undefined });
   }
 
   for (const mio of mia.trabajos.filter((t) => !t.id)) {
