@@ -83,9 +83,9 @@ const fichaStates: StateEntry[] = [
 ];
 
 const workStates: StateEntry[] = [
-  { status: "Pendiente", meaning: "La tarea está incluida en la ficha, pero no fue realizada.", enables: "Marcarla como Realizado o Cancelado." },
+  { status: "Pendiente", meaning: "La tarea está incluida en la ficha, pero no fue realizada.", enables: "Marcarla como Realizado o quitarla de la ficha." },
   { status: "Realizado", meaning: "La tarea fue completada por el Taller.", enables: "Participar de la revisión de la ficha." },
-  { status: "Cancelado", meaning: "La tarea no se realizará.", enables: "Mantener el motivo y el historial sin contabilizarla como trabajo pendiente." },
+  { status: "Cancelado", meaning: "La tarea se quitó de la ficha.", enables: "No aparece en la ficha ni en el PDF y no suma al total; queda registrada solo como historial interno." },
 ];
 
 const paymentStates: StateEntry[] = [
