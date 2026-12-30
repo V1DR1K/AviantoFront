@@ -377,10 +377,12 @@ export interface RepuestoItemRequest {
   fichaTrabajoId?: string;
   cantidad: number;
   precio: number;
+  moneda?: "ARS" | "USD";
   estado?: string;
   observaciones?: string;
 }
 export interface RepuestoItemResponse {
+  moneda?: "ARS" | "USD";
   id: string;
   fichaTrabajoId?: string | null;
   descripcion: string;
@@ -404,6 +406,10 @@ export interface RepuestoRequest {
   items: RepuestoItemRequest[];
 }
 export interface RepuestoResponse {
+  totalCostoUsd?: number;
+  totalVentaUsd?: number;
+  montoCobradoUsd?: number;
+  saldoPendienteUsd?: number;
   id: string;
   numero: string;
   motoId: string;
@@ -492,6 +498,12 @@ export interface AuditoriaResponse {
 export interface ReporteResponse { etiqueta: string; valor: number; }
 export interface BillingMonthResponse {
   fichasTotalUsd?: number;
+  repuestosCostoUsd?: number;
+  repuestosVentaUsd?: number;
+  accesoriosCostoUsd?: number;
+  accesoriosVentaUsd?: number;
+  pedidosSinFichaVentaUsd?: number;
+  pedidosSinFichaCostoUsd?: number;
   mes: string;
   fichasTotal: number;
   repuestosCosto: number;

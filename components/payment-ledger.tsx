@@ -164,7 +164,7 @@ export function PaymentLedger({
       {(dual ? [
         { code: "ARS" as const, title: "Saldo en pesos", total, paid: montoCobrado, pending: saldoPendiente },
         { code: "USD" as const, title: "Saldo en dólares", total: totalUsd, paid: montoCobradoUsd, pending: saldoPendienteUsd },
-      ] : [{ code: "ARS" as const, title: "", total, paid: montoCobrado, pending: saldoPendiente }]).map((account) => <div key={account.code} className="payment-account">
+      ].filter((account) => account.total > 0 || account.paid > 0) : [{ code: "ARS" as const, title: "", total, paid: montoCobrado, pending: saldoPendiente }]).map((account) => <div key={account.code} className="payment-account">
         {account.title && <h3>{account.title}</h3>}
         <div className={`payment-balance${account.pending <= 0 ? " is-settled" : ""}`} aria-label={account.title || "Balance de pagos del documento"}>
           <div><span>{presentation === "ficha" ? "Presupuesto total" : "Total"}</span><strong>{amountIn(account.total, account.code)}</strong></div>

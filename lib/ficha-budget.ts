@@ -71,23 +71,25 @@ export type FichaBudgetCurrencyLine = FichaBudgetLine & {
 };
 
 /**
- * Separa el presupuesto en dos cuentas, según la moneda en la que se anotó cada trabajo, sin
- * convertir dólares a pesos. Devuelve null si no hay trabajos activos en dólares. El descuento global (en pesos) se reparte en proporción entre ambas
- * monedas y el IVA se aplica a cada una; los repuestos se anotan en pesos.
+ * Separa el presupuesto en dos cuentas, según la moneda en la que se anotó cada trabajo o repuesto,
+ * sin convertir dólares a pesos. Devuelve null si no hay nada en dólares. El descuento global (en pesos) se reparte en proporción entre ambas
+ * monedas y el IVA se aplica a cada una; los repuestos suman en su moneda, sin descuento ni IVA.
  */
 export function calculateCurrencyTotals({
   trabajos,
   descuentoGlobal,
   iva,
   totalRepuestos,
+  totalRepuestosUsd = 0,
 }: {
   trabajos: FichaBudgetCurrencyLine[];
   descuentoGlobal: number;
   iva: boolean;
   totalRepuestos: number;
+  totalRepuestosUsd?: number;
 }) {
   const activos = trabajos.filter((trabajo) => trabajo.estadoTrabajo !== "Cancelado");
-  if (!activos.some((trabajo) => trabajo.monedaOrigen === "USD")) return null;
+  if (totalRepuestosUsd <= 0 && !activos.some((trabajo) => trabajo.monedaOrigen === "USD")) return null;
 
   let trabajosArs = 0;
   let trabajosUsd = 0;
@@ -111,8 +113,8 @@ export function calculateCurrencyTotals({
 
   return {
     pesos: roundMoney(trabajosArs * factor + totalRepuestos),
-    dolares: roundMoney(trabajosUsd * factor),
-    detalle: { pesos: cuenta(trabajosArs), dolares: cuenta(trabajosUsd), repuestos: roundMoney(totalRepuestos) },
+    dolares: roundMoney(trabajosUsd * factor + totalRepuestosUsd),
+    detalle: { pesos: cuenta(trabajosArs), dolares: cuenta(trabajosUsd), repuestos: roundMoney(totalRepuestos), repuestosUsd: roundMoney(totalRepuestosUsd) },
   };
 }
 
