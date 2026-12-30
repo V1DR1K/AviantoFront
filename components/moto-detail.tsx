@@ -64,19 +64,21 @@ function ProfileSectionActions({ title, actions, toolbar = false }: { title: str
 
   if (!orderedActions.length) return null;
 
-  if (orderedActions.length === 1 && !toolbar) {
-    const [action] = orderedActions;
+  // En las pestañas los botones van a la vista; el menú «Acciones» queda solo para el encabezado del perfil.
+  if (!toolbar) {
     return (
       <div className="moto-profile-section-actions">
-        <button type="button" className={`button secondary moto-profile-section-action is-${action.kind} ${action.className ?? ""}`} onClick={action.onClick} disabled={action.disabled} aria-busy={action.busy || undefined}>
-          {action.icon}{action.label}
-        </button>
+        {orderedActions.map((action) => (
+          <button key={`${action.kind}-${action.label}`} type="button" className={`button secondary moto-profile-section-action is-${action.kind} ${action.className ?? ""}`} onClick={action.onClick} disabled={action.disabled} aria-busy={action.busy || undefined}>
+            {action.icon}{action.label}
+          </button>
+        ))}
       </div>
     );
   }
 
   return (
-    <div className={`moto-profile-section-actions${toolbar ? " moto-profile-toolbar-menu" : ""}`}>
+    <div className="moto-profile-section-actions moto-profile-toolbar-menu">
       <div className="moto-profile-actions-shell">
         <button
           type="button"
