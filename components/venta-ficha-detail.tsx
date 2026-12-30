@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePermission } from "./permissions-context";
+import { VehicleImage, VehiclePhotoButton } from "./vehicle-image";
 import { ArrowRightLeft, CalendarClock, Check, ClipboardCheck, UserRound } from "lucide-react";
 import { tipoRequisito } from "../lib/venta-carpeta";
 import { api } from "../lib/api";
@@ -154,6 +155,10 @@ export function VentaFichaDetail({
         {steps.map((step, index) => <li key={step} className={`flow-step${index < currentStep ? " done" : ""}${index === currentStep ? " current" : ""}`}><span>{index < currentStep ? "✓" : index + 1}</span><strong>{step}</strong></li>)}
       </ol>
 
+      <section className="panel sale-photo-panel" aria-label="Foto de la moto">
+        <VehicleImage motoId={ficha.motoId} version={ficha.imagenActualizadaAt} tamano="completa" eager className="sale-photo" alt={`Foto de la moto ${ficha.patente}`} />
+        {can("motos.editar") && <VehiclePhotoButton motoId={ficha.motoId} hasPhoto={Boolean(ficha.imagenActualizadaAt)} className="button secondary" onSaved={() => { notify("Foto de la moto guardada."); void load(); }} onError={(message) => notify(message, "error")} />}
+      </section>
       <section className="sale-gates" aria-label="Estado de las etapas de la carpeta">
         <div className={checklistReady ? "is-ready" : ""}><ClipboardCheck size={17} aria-hidden="true" /><span>Carpeta</span><strong>{checklistReady ? "Completa" : "Incompleta"}</strong></div>
         <div className={ficha.compradorId ? "is-ready" : ""}><UserRound size={17} aria-hidden="true" /><span>Comprador</span><strong>{ficha.comprador ? "Seleccionado" : "Pendiente"}</strong></div>

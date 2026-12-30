@@ -39,7 +39,7 @@ import { calculateCurrencyTotals } from "../lib/ficha-budget";
 import { BudgetBreakdown, BudgetTotals, fichaTotalText, lineAmounts } from "./budget-breakdown";
 import { PaymentLedger } from "./payment-ledger";
 import { MetricCard, StatusRail, VehicleCard, VehicleField } from "./avianto-mobile";
-import { VehicleImage } from "./vehicle-image";
+import { VehicleImage, VehiclePhotoButton } from "./vehicle-image";
 import { AviantoRecordList } from "./avianto-records";
 import { AviantoPage, AviantoPageHeader, AviantoPanel, AviantoPanelHeader, StickyActionBar } from "./avianto-layout";
 import { ClientCompletionDialog } from "./client-completion-dialog";
@@ -297,7 +297,7 @@ export function VentasView({
           const transfer = sale.transferencia?.canceladaAt ? null : sale.transferencia;
           const appointment = transfer?.citaFecha ? `${date(transfer.citaFecha)} · ${transfer.citaHora?.slice(0, 5) ?? "—"}` : "Sin cita";
           const abierta = abiertas.has(sale.id);
-          return { id: sale.id, title: sale.numero, label: "Venta", fields: abierta ? [
+          return { id: sale.id, title: sale.numero, label: "Venta", media: <VehicleImage motoId={sale.motoId} version={sale.imagenActualizadaAt} tamano="miniatura" className="avianto-profile-thumb" alt={`Foto de ${sale.patente}`} />, fields: abierta ? [
             { label: "Moto", value: sale.patente, wide: true },
             { label: "Faltantes", value: <FaltantesCarpeta items={sale.items} />, wide: true },
           ] : [
@@ -308,7 +308,7 @@ export function VentasView({
             { label: "Carpeta", value: <>{required.length ? `${completed}/${required.length} obligatorios` : "Sin ítems obligatorios"}<small>{sale.obligatoriosCompletos ? "Completa" : "Incompleta"}</small></> },
             { label: "Cita", value: <>{appointment}<small>{transfer?.asistenciaAt ? "Asistencia confirmada" : transfer ? "Asistencia pendiente" : "Esperando transferencia"}</small></> },
             { label: "Actualizada", value: date(sale.actualizadaEn) },
-          ], actions: <><button type="button" className="text-button" onClick={() => onOpenSale(sale)} aria-label={`Abrir ficha de venta ${sale.numero}`}><FileText size={17} />Abrir venta</button><button type="button" className="text-button secondary" aria-expanded={abierta} onClick={() => alternarFaltantes(sale.id)} aria-label={`${abierta ? "Ocultar" : "Ver"} faltantes de ${sale.patente}`}><ListChecks size={17} />{abierta ? "Ocultar faltantes" : "Ver faltantes"}</button><button type="button" className="text-button secondary" onClick={() => onOpenMoto(sale.motoId)} aria-label={`Ver moto ${sale.patente}`}><Eye size={17} />Ver moto</button></> };
+          ], actions: <><button type="button" className="text-button" onClick={() => onOpenSale(sale)} aria-label={`Abrir ficha de venta ${sale.numero}`}><FileText size={17} />Abrir venta</button>{!sale.imagenActualizadaAt && can("motos.editar") && <VehiclePhotoButton motoId={sale.motoId} hasPhoto={false} className="text-button" onSaved={() => { notify("Foto de la moto guardada."); setReloadKey((value) => value + 1); }} onError={(message) => notify(message, "error")} />}<button type="button" className="text-button secondary" aria-expanded={abierta} onClick={() => alternarFaltantes(sale.id)} aria-label={`${abierta ? "Ocultar" : "Ver"} faltantes de ${sale.patente}`}><ListChecks size={17} />{abierta ? "Ocultar faltantes" : "Ver faltantes"}</button><button type="button" className="text-button secondary" onClick={() => onOpenMoto(sale.motoId)} aria-label={`Ver moto ${sale.patente}`}><Eye size={17} />Ver moto</button></> };
         })} /> : loadError ? <EmptyState title="No se pudieron cargar las fichas de venta" body={loadError} action={<button className="button secondary" onClick={() => setReloadKey((value) => value + 1)}>Reintentar</button>} /> : result ? <EmptyState title={`Sin fichas ${emptyLabel}`} body={query ? "Probá con otra búsqueda." : "No hay fichas de venta dentro de los filtros seleccionados."} /> : <LoadingState label="Cargando fichas de venta..." />}
        <Pagination page={page} total={result?.totalPages || 1} onPage={setPage} />
       </AviantoPanel>

@@ -315,6 +315,8 @@ export interface VentaTransferenciaResponse {
   creadaEn: string;
 }
 export interface VentaFichaResponse {
+  /** Foto de la moto: la misma que se ve en Perfiles. */
+  imagenActualizadaAt?: string | null;
   id: string;
   numero: string;
   motoId: string;

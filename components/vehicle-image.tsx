@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Camera, ImageOff } from "lucide-react";
-import { prepareVehicleImage, vehicleImageUrl, type VehiclePhotoChange } from "../lib/vehicle-image";
+import { prepareVehicleImage, saveVehicleImage, vehicleImageUrl, type VehiclePhotoChange } from "../lib/vehicle-image";
 
 // Muestra la foto de una moto solo cuando entra en pantalla: las listas no piden
 // todas las imágenes a la vez. `version` (imagenActualizadaAt) invalida la caché al cambiarla.
@@ -45,6 +45,35 @@ export function VehicleImage({ motoId, version, tamano, eager = false, className
         </span>
       )}
     </div>
+  );
+}
+
+// Botón que sube la foto de una moto y la guarda en el acto, fuera de un formulario.
+export function VehiclePhotoButton({ motoId, hasPhoto, className, onSaved, onError }: { motoId: string; hasPhoto: boolean; className: string; onSaved: () => void; onError: (message: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      await saveVehicleImage(motoId, await prepareVehicleImage(file));
+      onSaved();
+    } catch (reason) {
+      onError(reason instanceof Error ? reason.message : "No se pudo guardar la foto.");
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  };
+
+  return (
+    <>
+      <button type="button" className={className} disabled={busy} onClick={() => input.current?.click()}>
+        <Camera size={17} aria-hidden="true" />{busy ? "Guardando foto..." : hasPhoto ? "Cambiar foto" : "Subir foto"}
+      </button>
+      <input ref={input} type="file" accept="image/*,.heic,.heif" hidden aria-label="Elegir foto de la moto" onChange={(event) => void pick(event.target.files?.[0])} />
+    </>
   );
 }
 
