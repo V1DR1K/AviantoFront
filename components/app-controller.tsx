@@ -38,6 +38,7 @@ import { serviceDue } from "../lib/service-aviso";
 import { SinRespuestaError } from "../lib/http";
 import { normalizeNavigationPage, pagePermission } from "./avianto-navigation";
 import { PermissionsProvider } from "./permissions-context";
+import { etiquetaVolver, rutaDeVuelta } from "../lib/navegacion";
 import { RolesView } from "./roles-view";
 
 // Una página se abre solo si el usuario tiene el permiso de menú que la habilita.
@@ -63,7 +64,7 @@ type RouteState = {
 };
 
 const safeReturnTo = (value: string | null) =>
-  value && value.startsWith("/") ? value : undefined;
+  value && value.startsWith("/") && !value.startsWith("//") ? value : undefined;
 
 const confirmationError = (reason: unknown) =>
   reason instanceof Error ? reason.message : "No fue posible completar la acción.";
@@ -280,6 +281,8 @@ export function AppController() {
   if (!session) return <><LoginView notify={notify} onAuthenticated={setSession} /><Toast notification={toast} onClose={() => setToast(null)} /></>;
 
   const navigate = (path: string) => router.push(path);
+  // Se lee al hacer clic: la pantalla actual con todo su recorrido, para poder volver a ella.
+  const aqui = (tab?: RouteState["tab"]) => rutaDeVuelta(window.location.pathname, window.location.search, tab);
   const navigatePage = (page: string) => {
     if (!canOpenPage(session, page)) return navigate("/app");
     navigate(pathForPage(page));
@@ -298,9 +301,9 @@ export function AppController() {
       .then((sale) => openSale(sale, returnTo))
       .catch((reason) => notify(confirmationError(reason), "error"));
   };
-  const createFichaForMoto = (prefill: { motoId: string; clienteId?: string | null }) => {
+  const createFichaForMoto = (prefill: { motoId: string; clienteId?: string | null }, returnTo = `/motos/${prefill.motoId}?tab=fichas`) => {
     const params = new URLSearchParams({ motoId: prefill.motoId });
-    params.set("returnTo", `/motos/${prefill.motoId}?tab=fichas`);
+    params.set("returnTo", returnTo);
     navigate(`/fichas/nueva?${params}`);
   };
   const createRepuestoForMoto = (prefill: { motoId: string; clienteId?: string | null; fichaId?: string }, returnTo = `/motos/${prefill.motoId}?tab=repuestos`) => {
@@ -325,7 +328,7 @@ export function AppController() {
   } else if (currentPage === "sales") {
       content = <VentasView onIntake={() => navigate("/ingresar?returnTo=%2Fventas&base=sales")} onOpenMoto={(id) => openMoto(id, "/ventas")} onOpenSale={(sale) => openSale(sale, "/ventas")} notify={notify} />;
   } else if (currentPage === "sale" && route.saleId) {
-      content = <VentaFichaDetail fichaKey={route.saleId} onBack={() => navigate(route.returnTo || "/ventas")} onOpenMoto={(id) => openMoto(id, route.returnTo || `/ventas/${route.saleId}`, "venta")} notify={notify} />;
+      content = <VentaFichaDetail fichaKey={route.saleId} backLabel={etiquetaVolver(route.returnTo, "Volver a ventas")} onBack={() => navigate(route.returnTo || "/ventas")} onOpenMoto={(id) => openMoto(id, aqui(), "venta")} notify={notify} />;
   } else if (currentPage === "profiles") {
        content = <ProfilesView onIntake={(plate) => navigate(`/ingresar?returnTo=%2Fperfiles&base=profiles${plate ? `&dominio=${encodeURIComponent(plate)}` : ""}`)} onOpen={openMoto} onOpenSale={(id) => openSaleForMoto(id, "/perfiles")} notify={notify} />;
   } else if (currentPage === "wiki") {
@@ -333,9 +336,9 @@ export function AppController() {
   } else if (currentPage === "orders") {
        content = <FichasView isAdministrator={session.user.rol === "ADMINISTRACION"} key={refreshKey} onNewOrder={() => navigate("/perfiles")} onSelect={(ficha) => openFicha(ficha, "/fichas")} onOpenMoto={(id) => openMoto(id, "/fichas")} onEdit={(ficha) => navigate(`/fichas/${ficha.id}/editar?returnTo=%2Ffichas`)} onDelete={(ficha, puedeEliminarPagos) => setConfirmation({ options: puedeEliminarPagos ? opcionesEliminarFicha : undefined, title: "Aviso: baja lógica de ficha", body: `Vas a dar de baja la ficha ${ficha.numero} (${ficha.estado}).${puedeEliminarPagos ? "" : " Los pagos registrados se conservan."} Si la ficha está abierta, la moto vuelve a Disponible. Administración puede dar de baja la ficha sin límite de tiempo. Podés recuperarla desde Perfil → Fichas, con el filtro “Eliminadas”.`, confirmLabel: "Eliminar ficha", successMessage: "Ficha eliminada correctamente.", action: (opcion?: string) => api(`/fichas/${ficha.id}`, { method: "DELETE" }, parametrosEliminarFicha(opcion)).then(() => setRefreshKey((key) => key + 1)) })} notify={notify} />;
   } else if (currentPage === "fichas" && route.fichaId) {
-       content = <FichaDetail fichaKey={route.fichaId} isAdministrator={session.user.rol === "ADMINISTRACION"} backLabel={route.returnTo?.startsWith("/motos/") ? "Volver a perfil" : "Volver a fichas"} onBack={() => navigate(route.returnTo || "/fichas")} onConfirm={(request) => setConfirmation(request)} onEdit={() => navigate(`/fichas/${route.fichaId}/editar?returnTo=${encodeURIComponent(route.returnTo || `/fichas/${route.fichaId}`)}`)} onOpenMoto={(id, tab) => openMoto(id, route.returnTo || `/fichas/${route.fichaId}`, tab ?? "fichas")} onOpenRepuesto={(id) => openRepuestoById(id, `/fichas/${route.fichaId}`)} onNewRepuesto={(prefill) => createRepuestoForMoto(prefill, `/fichas/${route.fichaId}`)} notify={notify} />;
+       content = <FichaDetail fichaKey={route.fichaId} isAdministrator={session.user.rol === "ADMINISTRACION"} backLabel={etiquetaVolver(route.returnTo, "Volver a fichas")} onBack={() => navigate(route.returnTo || "/fichas")} onConfirm={(request) => setConfirmation(request)} onEdit={() => navigate(`/fichas/${route.fichaId}/editar?returnTo=${encodeURIComponent(aqui())}`)} onOpenMoto={(id, tab) => openMoto(id, aqui(), tab ?? "fichas")} onOpenRepuesto={(id) => openRepuestoById(id, aqui())} onNewRepuesto={(prefill) => createRepuestoForMoto(prefill, aqui())} notify={notify} />;
   } else if (currentPage === "profile" && route.motoId) {
-         content = <MotoDetail key={`${pathname}?${urlSearch}`} id={route.motoId} initialTab={route.tab} onBack={() => navigate(route.returnTo || "/perfiles")} onOpenFicha={(ficha) => openFicha(ficha, `/motos/${route.motoId}?tab=fichas`)} onOpenSale={(id) => openSaleById(id, `/motos/${route.motoId}?tab=venta`)} onOpenRepuesto={(repuesto) => openRepuesto(repuesto, `/motos/${route.motoId}?tab=repuestos`)} onNewFicha={createFichaForMoto} onNewRepuesto={createRepuestoForMoto} onIntake={(plate) => navigate(`/ingresar?returnTo=${encodeURIComponent(`/motos/${route.motoId}`)}&base=profiles${plate ? `&dominio=${encodeURIComponent(plate)}` : ""}`)} notify={notify} />;
+         content = <MotoDetail key={`${pathname}?${urlSearch}`} id={route.motoId} initialTab={route.tab} backLabel={etiquetaVolver(route.returnTo, "Volver a perfiles")} onBack={() => navigate(route.returnTo || "/perfiles")} onOpenFicha={(ficha) => openFicha(ficha, aqui("fichas"))} onOpenSale={(id) => openSaleById(id, aqui("venta"))} onOpenRepuesto={(repuesto) => openRepuesto(repuesto, aqui("repuestos"))} onNewFicha={(prefill) => createFichaForMoto(prefill, aqui("fichas"))} onNewRepuesto={(prefill) => createRepuestoForMoto(prefill, aqui("repuestos"))} onIntake={(plate) => navigate(`/ingresar?returnTo=${encodeURIComponent(aqui())}&base=profiles${plate ? `&dominio=${encodeURIComponent(plate)}` : ""}`)} notify={notify} />;
   } else if (currentPage === "transfers") {
       content = <TransferenciasView initialMotoId={route.initialMotoId} onOpenMoto={(id) => openMoto(id, "/transferencias", "client")} onOpenSale={(id) => openSaleById(id, "/transferencias")} notify={notify} />;
   } else if (currentPage === "repuestos") {
@@ -344,7 +347,7 @@ export function AppController() {
       const prefill = route.initialMotoId ? { motoId: route.initialMotoId, clienteId: route.initialClientId, fichaId: route.initialFichaId } : null;
      content = <RepuestosView key={`${pathname}?${urlSearch}`} onOpen={(repuesto) => openRepuesto(repuesto, route.returnTo || "/repuestos")} notify={notify} startCreate createPrefill={prefill} onPrefillHandled={() => navigate(route.returnTo || "/repuestos")} />;
   } else if (currentPage === "repuesto" && route.repuestoId) {
-     content = <RepuestoDetail repuestoId={route.repuestoId} onBack={() => navigate(route.returnTo || "/repuestos")} notify={notify} />;
+     content = <RepuestoDetail repuestoId={route.repuestoId} backLabel={etiquetaVolver(route.returnTo, "Volver a pedidos")} onBack={() => navigate(route.returnTo || "/repuestos")} notify={notify} />;
   } else if (currentPage === "trabajos") {
     content = <TrabajosCatalogoView notify={notify} />;
   } else if (["clients", "vehicles", "catalog", "audit"].includes(currentPage)) {

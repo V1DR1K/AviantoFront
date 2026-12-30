@@ -210,7 +210,13 @@ body main.login-page .login-card .button.primary { background: var(--brand-white
 .moto-service-notes { min-height: 128px; padding: 18px; border: 1px solid var(--brand-blue); border-radius: var(--radius-surface); color: var(--brand-blue); text-align: center; }
 .moto-service-notes p { margin: 12px 0 0; color: var(--color-text-muted); text-align: left; }
 .avianto-service-card-actions { display: flex; justify-content: center; padding: 10px 16px; border-top: 1px solid var(--brand-blue); background: var(--brand-white); }
-.moto-history-title { margin-block: 36px 18px; text-transform: none; }
+.moto-history-title { margin: 0; text-transform: none; }
+.moto-service-filters { margin-top: 28px; }
+/* El título del historial va en la misma fila que «Filtros», también en el celular. */
+.filter-bar .filter-bar-head:has(.moto-history-title) { flex-direction: row; align-items: center; }
+.filter-bar-head:has(.moto-history-title) .filter-bar-primary { flex: 1 1 0; min-width: 0; }
+.filter-bar-head:has(.moto-history-title) .moto-history-title { margin: 0; min-width: min(300px, 100%); }
+.filter-bar-head:has(.moto-history-title) .filter-bar-toggle { width: auto; flex: 0 0 auto; gap: 10px; margin-inline-start: auto; }
 .moto-service-filters { margin-bottom: 20px; }
 .moto-service-history { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .avianto-service-card { overflow: hidden; border: 1px solid var(--brand-blue); border-radius: var(--radius-surface); background: var(--brand-white); }

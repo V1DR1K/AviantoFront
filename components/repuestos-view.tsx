@@ -264,10 +264,12 @@ export function CreateRepuestoDialog({
 export function RepuestoDetail({
   repuestoId,
   onBack,
+  backLabel = "Volver a pedidos",
   notify,
 }: {
   repuestoId: string;
   onBack: () => void;
+  backLabel?: string;
   notify: Notify;
 }) {
   const can = usePermission();
@@ -305,7 +307,7 @@ export function RepuestoDetail({
       .then((result) => setClients(result.content))
       .catch((reason) => notify(errorMessage(reason), "error"));
   }, [editOpen, notify]);
-  if (error) return <AviantoPage className="repuesto-detail-state-page"><AviantoPageHeader title="Pedido de repuestos" description="Detalle y seguimiento del pedido." actions={<button className="button secondary" onClick={onBack}>Volver a pedidos</button>} /><EmptyState title="No se pudo cargar el pedido" body="Revisá la notificación y volvé a intentar." action={<button className="button secondary" onClick={load}>Reintentar</button>} /></AviantoPage>;
+  if (error) return <AviantoPage className="repuesto-detail-state-page"><AviantoPageHeader title="Pedido de repuestos" description="Detalle y seguimiento del pedido." actions={<button className="button secondary" onClick={onBack}>{backLabel}</button>} /><EmptyState title="No se pudo cargar el pedido" body="Revisá la notificación y volvé a intentar." action={<button className="button secondary" onClick={load}>Reintentar</button>} /></AviantoPage>;
   if (!repuesto) return <AviantoPage className="repuesto-detail-state-page"><AviantoPageHeader title="Pedido de repuestos" description="Estamos preparando el detalle del pedido." /><div className="table-loading" role="status">Cargando pedido…</div></AviantoPage>;
   const locked = repuesto.estado === "Cancelado" || repuesto.estado === "Completado";
   const nextItemStates = (state: RepuestoItemState) => state === "Pendiente de pedir" ? ["Pedido", "Cancelado"] : state === "Pedido" ? ["Recibido", "Cancelado"] : state === "Recibido" ? ["Entregado", "Cancelado"] : [];
@@ -313,7 +315,7 @@ export function RepuestoDetail({
   const patch = async (path: string, body: Record<string, string>) => { if (pending) return; setPending(true); try { const next = await api<RepuestoResponse>(path, { method: "PATCH", body: JSON.stringify(body) }); setRepuesto(next); return next; } catch (reason) { notify(errorMessage(reason), "error"); throw reason; } finally { setPending(false); } };
   return (
     <AviantoPage>
-      <AviantoRecordHero eyebrow={repuesto.numero} title={repuesto.patente} subtitle={`${repuesto.cliente} · ${date(repuesto.fecha)}`} status={<><StatusBadge status={repuesto.estado} /><StatusBadge status={repuesto.estadoPago} /></>} actions={<><strong className="avianto-record-total">{money(repuesto.totalVenta)}</strong>{!locked && (can("pedidos.editar") ? <button className="button secondary" onClick={() => setEditOpen(true)}><Edit3 size={17} />Editar pedido</button> : null)}</>} onBack={onBack} backLabel="Volver a repuestos" />
+      <AviantoRecordHero eyebrow={repuesto.numero} title={repuesto.patente} subtitle={`${repuesto.cliente} · ${date(repuesto.fecha)}`} status={<><StatusBadge status={repuesto.estado} /><StatusBadge status={repuesto.estadoPago} /></>} actions={<><strong className="avianto-record-total">{money(repuesto.totalVenta)}</strong>{!locked && (can("pedidos.editar") ? <button className="button secondary" onClick={() => setEditOpen(true)}><Edit3 size={17} />Editar pedido</button> : null)}</>} onBack={onBack} backLabel={backLabel} />
       <PaymentLedger resource="repuestos" documentId={repuesto.id} documentState={repuesto.estado} estadoPago={repuesto.estadoPago} total={repuesto.totalVenta} montoCobrado={repuesto.montoCobrado} saldoPendiente={repuesto.saldoPendiente} onDocumentChange={load} notify={notify} />
       <section className="detail-grid">
         <div className="form-stack">

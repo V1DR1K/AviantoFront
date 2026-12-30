@@ -775,7 +775,7 @@ export function FichaDetail({
   if (!ficha)
     return (
       <AviantoPage className="ficha-detail-page">
-        <AviantoPageHeader title="Ficha de taller" actions={<button className="button secondary" onClick={onBack}>Volver a fichas</button>} />
+        <AviantoPageHeader title="Ficha de taller" actions={<button className="button secondary" onClick={onBack}>{backLabel}</button>} />
         {error ? <EmptyState title="No se pudo cargar la ficha" body="Revisá la notificación y volvé a intentar." action={<button className="button secondary" onClick={load}>Reintentar</button>} /> : <LoadingState label="Cargando ficha..." />}
       </AviantoPage>
     );
