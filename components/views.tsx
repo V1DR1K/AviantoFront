@@ -2,7 +2,7 @@
 
 import { plazoFicha } from "../lib/ficha-plazo";
 import { faltantesCarpeta } from "../lib/venta-carpeta";
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, useLayoutEffect } from "react";
 import { opcionesEliminarFicha, parametrosEliminarFicha, type ConfirmOption } from "../lib/ficha-eliminacion";
 import { usePermission } from "./permissions-context";
 import type { ReactNode } from "react";
@@ -58,7 +58,22 @@ const errorMessage = (reason: unknown) =>
 const workStateClass = (estado: TrabajoStatus) =>
   estado === "Realizado" ? " is-completed" : estado === "Pendiente" ? " is-pending" : " is-cancelled";
 function Metric({ label, value, tone, detail }: { label: string; value: string; tone: string; detail: string }) {
-  return <section className={`metric ${tone}`}><span>{label}</span><strong style={{ "--chars": value.length } as CSSProperties}>{value}</strong><small>{detail}</small></section>;
+  const amount = useRef<HTMLElement>(null);
+  // Solo achica el número cuando no entra en el recuadro; los que entran quedan con su tamaño normal.
+  useLayoutEffect(() => {
+    const node = amount.current;
+    if (!node) return;
+    const fit = () => {
+      node.style.fontSize = "";
+      if (node.scrollWidth > node.clientWidth) node.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(node).fontSize) * node.clientWidth / node.scrollWidth * 10) / 10}px`;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(node);
+    void document.fonts.ready.then(fit);
+    return () => observer.disconnect();
+  }, [value]);
+  return <section className={`metric ${tone}`}><span>{label}</span><strong ref={amount}>{value}</strong><small>{detail}</small></section>;
 }
 function OrderPhotos({ photos, onChange }: { photos: PhotoResponse[]; onChange: () => void }) {
   const [urls, setUrls] = useState<Record<string, string>>({});
