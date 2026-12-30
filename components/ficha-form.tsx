@@ -2,6 +2,7 @@
 
 import { plazoFicha } from "../lib/ficha-plazo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { usePermission } from "./permissions-context";
 import { Camera, Check, Plus, Save, X } from "lucide-react";
 import { api, ApiError, objectUrl } from "../lib/api";
@@ -96,6 +97,14 @@ function ExistingPhoto({ photo }: { photo: PhotoResponse }) {
     </a>
   );
 }
+
+// Al entrar con Tab el importe llega seleccionado. Quitarle los puntos de miles perdería esa selección
+// y lo que se escribe se sumaría al final (1.500 y 1800 daban 15.001.800).
+const editarImporte = (input: HTMLInputElement, mostrarSinPuntos: () => void) => {
+  const seleccionado = input.value.length > 0 && input.selectionStart === 0 && input.selectionEnd === input.value.length;
+  flushSync(mostrarSinPuntos);
+  if (seleccionado) input.select();
+};
 
 export function FichaForm({
   isAdministrator,
@@ -649,7 +658,7 @@ export function FichaForm({
                          inputMode="decimal"
                          value={priceDrafts[trabajo.key] ?? priceInput(trabajo.monedaOrigen === "USD" ? trabajo.precioOrigen : trabajo.precioUnitario)}
                          disabled={!editable}
-                         onFocus={() => setPriceDrafts((all) => ({ ...all, [trabajo.key]: all[trabajo.key] ?? priceDraft(trabajo.monedaOrigen === "USD" ? trabajo.precioOrigen : trabajo.precioUnitario) }))}
+                         onFocus={(event) => editarImporte(event.currentTarget, () => setPriceDrafts((all) => ({ ...all, [trabajo.key]: all[trabajo.key] ?? priceDraft(trabajo.monedaOrigen === "USD" ? trabajo.precioOrigen : trabajo.precioUnitario) })))}
                          onChange={(event) => {
                            const value = amountText(event.target.value);
                            setPriceDrafts((all) => ({ ...all, [trabajo.key]: value }));
@@ -808,7 +817,7 @@ export function FichaForm({
               totalPresupuesto={totalPresupuesto}
               totalesPorMoneda={totalesPorMoneda}
               descuentoGlobalError={descuentoGlobalExcedeSubtotal ? "El descuento supera el subtotal de trabajos activos." : undefined}
-              descuentoControl={<input className="ficha-budget-global-discount" type="text" inputMode="decimal" aria-label="Descuento global en pesos" aria-invalid={descuentoGlobalExcedeSubtotal} aria-describedby={descuentoGlobalExcedeSubtotal ? "budget-global-discount-error" : undefined} value={globalDiscountDraft ?? priceInput(descuentoGlobal)} disabled={!editable || !hasFormPermission} onFocus={() => setGlobalDiscountDraft(priceDraft(descuentoGlobal))} onChange={(event) => { const value = amountText(event.target.value); const parsed = parsePrice(value); const capped = roundMoney(Math.min(subtotal, Math.max(0, parsed))); setGlobalDiscountDraft(parsed > subtotal ? String(capped) : value); setDescuentoGlobal(capped); }} onBlur={() => setGlobalDiscountDraft(null)} />}
+              descuentoControl={<input className="ficha-budget-global-discount" type="text" inputMode="decimal" aria-label="Descuento global en pesos" aria-invalid={descuentoGlobalExcedeSubtotal} aria-describedby={descuentoGlobalExcedeSubtotal ? "budget-global-discount-error" : undefined} value={globalDiscountDraft ?? priceInput(descuentoGlobal)} disabled={!editable || !hasFormPermission} onFocus={(event) => editarImporte(event.currentTarget, () => setGlobalDiscountDraft(priceDraft(descuentoGlobal)))} onChange={(event) => { const value = amountText(event.target.value); const parsed = parsePrice(value); const capped = roundMoney(Math.min(subtotal, Math.max(0, parsed))); setGlobalDiscountDraft(parsed > subtotal ? String(capped) : value); setDescuentoGlobal(capped); }} onBlur={() => setGlobalDiscountDraft(null)} />}
             />
           </section>
           <section className="form-section">
