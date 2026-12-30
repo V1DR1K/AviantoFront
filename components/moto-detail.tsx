@@ -556,7 +556,6 @@ export function MotoDetail({
   ];
   const fichaActions: ProfileSectionAction[] = [
     ...(can("fichas.crear") ? [{ label: "Nueva ficha", icon: <Plus size={17} aria-hidden="true" />, kind: "create" as const, onClick: () => onNewFicha({ motoId: moto.id, clienteId: moto.propietarioId }), disabled: !moto.ingresada || moto.seccion !== "Taller" }] : []),
-    ...(openFicha ? [{ label: "Abrir ficha", icon: <Eye size={17} aria-hidden="true" />, kind: "view" as const, onClick: () => onOpenFicha(openFicha) }] : []),
   ];
   const repuestoActions: ProfileSectionAction[] = can("pedidos.crear") ? [{
     label: "Nuevo pedido",
@@ -701,6 +700,7 @@ export function MotoDetail({
                <VehicleField label="Estado" value={<StatusBadge status={openFicha.estado} />} />
                <VehicleField label="Pago" value={<StatusBadge status={openFicha.estadoPago} />} />
              </div>
+             <button type="button" className="button primary" onClick={() => onOpenFicha(openFicha)} aria-label={`Abrir ficha ${openFicha.numero}`}><Eye size={17} aria-hidden="true" />Abrir ficha</button>
            </article>}
            <header className="ficha-profile-history-heading"><h2>Historial de fichas</h2></header>
            <FilterBar activeCount={(fichaDesde ? 1 : 0) + (fichaHasta ? 1 : 0) + (fichaEstado ? 1 : 0) + (fichaPago ? 1 : 0) + (fichaSort !== "fechaIngreso" ? 1 : 0)}>

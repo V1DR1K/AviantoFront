@@ -176,6 +176,8 @@ test("keeps the application entrypoint, production scripts, and responsive opera
   assert.match(stylesheet, /\.revision-check input \{[\s\S]*?width: 20px;[\s\S]*?height: 20px;/);
   assert.match(motoDetail, /setTab\("venta"\)[\s\S]*?Abrir ficha de venta/);
   assert.doesNotMatch(motoDetail, /Abrir ficha taller/);
+  assert.match(motoDetail, /ficha-profile-current[\s\S]*?onOpenFicha\(openFicha\)[\s\S]*?Abrir ficha<\/button>/);
+  assert.doesNotMatch(motoDetail, /label: "Abrir ficha",/);
   assert.match(motoDetail, /\{ id: "fichas", label: "Ficha" \}/);
   assert.match(views, /<FileText size=\{17\} \/>[\s\S]*?<Eye size=\{17\} \/>/);
   assert.match(controller, /wiki:\s*"\/wiki"/);
