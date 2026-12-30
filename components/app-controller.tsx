@@ -21,7 +21,7 @@ import { ConfirmModal, Toast, type Notify, type ToastState } from "./ui";
 import { opcionesEliminarFicha, parametrosEliminarFicha, type ConfirmOption } from "../lib/ficha-eliminacion";
 import { AdminView, SettingsView } from "./admin-view";
 import { TrabajosCatalogoView } from "./trabajos-catalogo-view";
-import type { FichaResponse, VentaFichaResponse } from "../lib/types";
+import type { FichaResponse, NextServiceResponse, VentaFichaResponse } from "../lib/types";
 import { LoginView } from "./login-view";
 import { IntakeView } from "./intake-view";
 import { WikiView } from "./wiki-view";
@@ -34,6 +34,7 @@ import {
   type AuthSession,
 } from "../lib/auth";
 import { api } from "../lib/api";
+import { serviceDue } from "../lib/service-aviso";
 import { SinRespuestaError } from "../lib/http";
 import { normalizeNavigationPage, pagePermission } from "./avianto-navigation";
 import { PermissionsProvider } from "./permissions-context";
@@ -236,6 +237,18 @@ export function AppController() {
     };
   }, [notify]);
 
+  // Motos con el service vencido: alimenta el contador del menú y el aviso de Inicio. Se refresca al cambiar de pantalla.
+  const [servicesVencidos, setServicesVencidos] = useState(0);
+  const veServices = Boolean(session?.user.permisos?.includes("services.ver") && session.user.permisos.includes("menu.services"));
+  useEffect(() => {
+    if (!veServices) return;
+    const controller = new AbortController();
+    void api<NextServiceResponse[]>("/services/proximos", { signal: controller.signal })
+      .then((rows) => setServicesVencidos(rows.filter(serviceDue).length))
+      .catch(() => { /* Sin respuesta se conserva el último valor; la pantalla Services informa el error. */ });
+    return () => controller.abort();
+  }, [veServices, pathname]);
+  const pendientes = veServices ? servicesVencidos : 0;
   useEffect(() => {
     if (!session) return;
     const sessionRef = { value: session };
@@ -306,9 +319,9 @@ export function AppController() {
   } else if (currentPage === "edit" && route.fichaId) {
      content = <FichaForm onDirtyChange={markUnsavedFicha} isAdministrator={session.user.rol === "ADMINISTRACION"} key={route.fichaId} fichaKey={route.fichaId} onClose={() => navigate(route.returnTo || "/fichas")} onSave={() => { notify("Ficha actualizada correctamente."); setRefreshKey((key) => key + 1); navigate(route.returnTo || "/fichas"); }} notify={notify} />;
   } else if (currentPage === "dashboard") {
-        content = <Dashboard onIntake={() => navigate("/ingresar?returnTo=%2Fapp&base=dashboard")} onSelect={(ficha) => openFicha(ficha, "/app")} onOpenMoto={(id) => openMoto(id, "/app")} userName={session.user.nombre} notify={notify} />;
+        content = <Dashboard onIntake={() => navigate("/ingresar?returnTo=%2Fapp&base=dashboard")} onSelect={(ficha) => openFicha(ficha, "/app")} onOpenMoto={(id) => openMoto(id, "/app")} userName={session.user.nombre} servicesPendientes={pendientes} onOpenServices={() => navigate("/services")} notify={notify} />;
   } else if (currentPage === "taller-dashboard") {
-        content = <Dashboard initialSection="taller" onIntake={() => navigate("/ingresar?returnTo=%2Ftaller&base=taller")} onSelect={(ficha) => openFicha(ficha, "/taller")} onOpenMoto={(id) => openMoto(id, "/taller")} userName={session.user.nombre} notify={notify} />;
+        content = <Dashboard initialSection="taller" onIntake={() => navigate("/ingresar?returnTo=%2Ftaller&base=taller")} onSelect={(ficha) => openFicha(ficha, "/taller")} onOpenMoto={(id) => openMoto(id, "/taller")} userName={session.user.nombre} servicesPendientes={pendientes} onOpenServices={() => navigate("/services")} notify={notify} />;
   } else if (currentPage === "sales") {
       content = <VentasView onIntake={() => navigate("/ingresar?returnTo=%2Fventas&base=sales")} onOpenMoto={(id) => openMoto(id, "/ventas")} onOpenSale={(sale) => openSale(sale, "/ventas")} notify={notify} />;
   } else if (currentPage === "sale" && route.saleId) {
@@ -353,6 +366,7 @@ export function AppController() {
       onPage={(page) => guardExit(() => navigatePage(page))}
        onIntake={() => guardExit(() => navigate("/ingresar?returnTo=%2Fapp&base=dashboard"))}
       session={session}
+      servicesPendientes={pendientes}
       onLogout={() => guardExit(() => void logout().then(() => {
         notify("Sesión cerrada.");
         setSession(null);

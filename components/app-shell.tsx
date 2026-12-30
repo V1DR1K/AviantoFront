@@ -13,6 +13,7 @@ export function AppShell({
   onIntake,
   onLogout,
   session,
+  servicesPendientes = 0,
 }: {
   children: ReactNode;
   page: string;
@@ -20,6 +21,7 @@ export function AppShell({
   onIntake: () => void;
   onLogout: () => void | Promise<void>;
   session: AuthSession;
+  servicesPendientes?: number;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -57,6 +59,7 @@ export function AppShell({
           page={page}
           can={can}
           variant="sidebar"
+          servicesPendientes={servicesPendientes}
           collapsed={collapsed}
           onNavigate={go}
           onLogout={onLogout}
@@ -86,6 +89,7 @@ export function AppShell({
               page={page}
               can={can}
               variant="drawer"
+              servicesPendientes={servicesPendientes}
               onNavigate={go}
               onLogout={onLogout}
               onIntake={onIntake}
@@ -94,7 +98,7 @@ export function AppShell({
           </div>
         </>
       )}
-      <BottomNavigation page={normalizeBottomNavigationPage(page)} onPage={go} onMenu={openMenu} />
+      <BottomNavigation page={normalizeBottomNavigationPage(page)} onPage={go} onMenu={openMenu} avisoEnMas={servicesPendientes > 0} />
     </div>
   );
 }

@@ -1746,3 +1746,12 @@ a { text-underline-offset: 3px; }
   .venta-steps .sale-checklist-item { grid-template-columns: 44px minmax(0, 1fr) 128px; gap: 8px; padding-inline: 12px; }
   .venta-steps .sale-checklist-item .select-control { min-width: 128px; }
 }
+
+/* Aviso de services por vencer: contador en el menú y cartel en Inicio. */
+.nav-badge { min-width: 22px; margin-left: auto; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--brand-red); color: var(--brand-white); font-size: var(--text-xs); line-height: 22px; text-align: center; }
+.avianto-nav-item { position: relative; }
+.app-shell > .sidebar.collapsed .nav-badge { position: absolute; top: 2px; right: 2px; min-width: 18px; padding: 0 4px; line-height: 18px; }
+.nav-dot { position: absolute; top: 8px; right: calc(50% - 22px); width: 11px; height: 11px; border: 2px solid var(--brand-white); border-radius: 50%; background: var(--brand-red); }
+.service-alert { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-4) var(--mobile-page-gutter); padding: var(--space-4); border: 1px solid var(--color-danger-border); border-radius: var(--radius-surface); background: var(--color-danger-soft); color: var(--color-danger); }
+.service-alert p { display: grid; flex: 1 1 220px; margin: 0; }
+.service-alert span { color: var(--color-text-muted); font-size: var(--text-sm); }
