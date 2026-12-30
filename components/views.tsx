@@ -801,7 +801,9 @@ export function FichaDetail({
   const repuestosActivos = linkedRepuestos.filter((pedido) => pedido.estado !== "Cancelado");
   const totalRepuestos = repuestosActivos.reduce((sum, pedido) => sum + pedido.totalVenta, 0);
   const totalPresupuesto = ficha.total + totalRepuestos;
-  const totalesPorMoneda = calculateCurrencyTotals({ trabajos: ficha.trabajos, descuentoGlobal: ficha.descuentoGlobal, iva: ficha.iva, totalRepuestos });
+  const cuentas = calculateCurrencyTotals({ trabajos: ficha.trabajos, descuentoGlobal: ficha.descuentoGlobal, iva: ficha.iva, totalRepuestos });
+  // Los totales son los guardados, que son los que se cobran; el cálculo queda para el desglose.
+  const totalesPorMoneda = cuentas && !ficha.cobroEnPesos && ficha.totalUsd !== undefined ? { ...cuentas, pesos: totalPresupuesto, dolares: ficha.totalUsd } : cuentas;
   const saldoPendientePresupuesto = ficha.saldoPendiente + repuestosActivos.reduce((sum, pedido) => sum + pedido.saldoPendiente, 0);
   const trabajosPendientes = ficha.trabajos.some((item) => item.estadoTrabajo !== "Realizado" && item.estadoTrabajo !== "Cancelado");
   const trabajosParaMarcar = ficha.trabajos.filter((item) => item.estadoTrabajo === "Pendiente");
@@ -1024,7 +1026,7 @@ export function FichaDetail({
           </AviantoPanel>
         </section>}
 
-        {ficha.cobroEnPesos && totalesPorMoneda && <p className="payment-notice">Esta ficha ya tenía pagos en pesos antes de separar los saldos, por eso se sigue cobrando entera en pesos.</p>}
+        {ficha.cobroEnPesos && totalesPorMoneda && <p className="payment-notice">Esta ficha ya tenía pagos en pesos antes de separar los saldos, por eso se sigue cobrando entera en pesos: {paymentAmount(ficha.total)}, que incluye los trabajos en dólares a la cotización guardada en cada uno.</p>}
         <PaymentLedger
           resource="fichas"
           documentId={ficha.id}
