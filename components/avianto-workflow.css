@@ -536,13 +536,14 @@
 
 .ficha-profile-panel { display: grid; gap: var(--space-4); padding: clamp(14px, 2vw, 24px); }
 .ficha-profile-current { display: grid; gap: var(--space-3); width: min(700px, 100%); margin-inline: auto; padding: var(--space-3); border: 2px solid var(--brand-blue); border-radius: var(--radius-surface); background: var(--color-surface); }
-.ficha-profile-current > h2 { display: grid; place-items: center; min-height: 46px; margin: 0; border-radius: var(--radius-field); background: var(--brand-blue); color: var(--brand-white); font-size: var(--text-xl); line-height: 1.2; }
+.ficha-profile-current-head { display: flex; align-items: stretch; gap: var(--space-3); }
+.ficha-profile-current-head > h2 { flex: 1 1 auto; min-width: 0; display: grid; place-items: center; min-height: 46px; margin: 0; border-radius: var(--radius-field); background: var(--brand-blue); color: var(--brand-white); font-size: var(--text-xl); line-height: 1.2; }
 .ficha-profile-current-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .ficha-profile-current-fields .avianto-vehicle-field { min-height: 56px; border: 1px solid var(--brand-blue); border-radius: var(--radius-field); background: var(--brand-white); }
 .ficha-profile-current-fields .avianto-vehicle-field > dd { color: var(--brand-blue); }
 .ficha-profile-current-fields .avianto-vehicle-field .status { padding: 0; background: transparent; }
-.ficha-profile-current > .button { width: min(280px, 100%); min-height: 48px; justify-self: center; background: var(--brand-blue); }
-.ficha-profile-current > .button,
+.ficha-profile-current-head > .button { flex: 0 0 auto; min-height: 48px; background: var(--brand-blue); }
+.ficha-profile-current-head > .button,
 .ficha-profile-panel > .button.ficha-profile-new { min-height: 52px; border: 1px solid var(--brand-white); border-radius: var(--radius-control); background: var(--brand-blue); color: var(--brand-white); box-shadow: 0 5px 0 rgb(0 0 0 / 0.16); font-size: var(--text-lg); font-weight: 700; }
 .ficha-profile-panel > .button.ficha-profile-new { width: min(360px, 100%); justify-self: center; }
 .ficha-profile-history-heading { display: flex; justify-content: center; }

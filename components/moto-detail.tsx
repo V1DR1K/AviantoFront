@@ -693,14 +693,16 @@ export function MotoDetail({
           </div>
           <AviantoPanel className="record-list-panel moto-profile-table ficha-profile-panel">
            {openFicha && <article className="ficha-profile-current" aria-label={`Ficha activa ${openFicha.numero}`}>
-             <h2>{openFicha.numero}</h2>
+             <div className="ficha-profile-current-head">
+               <h2>{openFicha.numero}</h2>
+               <button type="button" className="button primary" onClick={() => onOpenFicha(openFicha)} aria-label={`Abrir ficha ${openFicha.numero}`}><Eye size={17} aria-hidden="true" />Abrir ficha</button>
+             </div>
              <div className="ficha-profile-current-fields">
                <VehicleField label="Fecha de ingreso" value={formatDateShortInAr(openFicha.fechaIngreso)} />
                <VehicleField label="Total" value={money(openFicha.total)} />
                <VehicleField label="Estado" value={<StatusBadge status={openFicha.estado} />} />
                <VehicleField label="Pago" value={<StatusBadge status={openFicha.estadoPago} />} />
              </div>
-             <button type="button" className="button primary" onClick={() => onOpenFicha(openFicha)} aria-label={`Abrir ficha ${openFicha.numero}`}><Eye size={17} aria-hidden="true" />Abrir ficha</button>
            </article>}
            <header className="ficha-profile-history-heading"><h2>Historial de fichas</h2></header>
            <FilterBar activeCount={(fichaDesde ? 1 : 0) + (fichaHasta ? 1 : 0) + (fichaEstado ? 1 : 0) + (fichaPago ? 1 : 0) + (fichaSort !== "fechaIngreso" ? 1 : 0)}>
