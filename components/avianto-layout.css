@@ -1517,7 +1517,9 @@ a { text-underline-offset: 3px; }
   .app-shell .empty { min-height: 260px; border: 1px solid var(--color-border); border-radius: var(--radius-surface); }
   .avianto-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .avianto-metrics .metric { min-height: 135px; padding: 16px; }
-  .avianto-metrics .metric > strong { font-size: 2rem; }
+  /* El importe se achica según su largo para no salirse del recuadro en pantallas angostas. */
+  .avianto-metrics .metric { min-width: 0; container-type: inline-size; }
+  .avianto-metrics .metric > strong { max-width: 100%; font-size: min(2rem, calc(100cqi / (var(--chars, 8) * .62))); overflow-wrap: anywhere; }
   .avianto-metrics .metric > small { font-size: .75rem; }
   .avianto-metrics > .metric:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 112px; }
   .avianto-metric-grid { gap: 10px; }

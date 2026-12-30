@@ -2,7 +2,7 @@
 
 import { plazoFicha } from "../lib/ficha-plazo";
 import { faltantesCarpeta } from "../lib/venta-carpeta";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { opcionesEliminarFicha, parametrosEliminarFicha, type ConfirmOption } from "../lib/ficha-eliminacion";
 import { usePermission } from "./permissions-context";
 import type { ReactNode } from "react";
@@ -58,7 +58,7 @@ const errorMessage = (reason: unknown) =>
 const workStateClass = (estado: TrabajoStatus) =>
   estado === "Realizado" ? " is-completed" : estado === "Pendiente" ? " is-pending" : " is-cancelled";
 function Metric({ label, value, tone, detail }: { label: string; value: string; tone: string; detail: string }) {
-  return <section className={`metric ${tone}`}><span>{label}</span><strong>{value}</strong><small>{detail}</small></section>;
+  return <section className={`metric ${tone}`}><span>{label}</span><strong style={{ "--chars": value.length } as CSSProperties}>{value}</strong><small>{detail}</small></section>;
 }
 function OrderPhotos({ photos, onChange }: { photos: PhotoResponse[]; onChange: () => void }) {
   const [urls, setUrls] = useState<Record<string, string>>({});
