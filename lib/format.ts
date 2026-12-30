@@ -13,7 +13,8 @@ export const priceInput = (value: number | string | boolean | null | undefined) 
   const parsed = typeof value === "number" ? value : parsePrice(String(value ?? ""));
   return Number.isFinite(parsed) ? new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 }).format(parsed) : "";
 };
-export const priceDraft = (value: number) => Number.isFinite(value) ? new Intl.NumberFormat("es-AR", { useGrouping: false, maximumFractionDigits: 2 }).format(value) : "";
+// El cero no se muestra al editar: lo que se escribe quedaría detrás (010000).
+export const priceDraft = (value: number) => Number.isFinite(value) && value !== 0 ? new Intl.NumberFormat("es-AR", { useGrouping: false, maximumFractionDigits: 2 }).format(value) : "";
 // Los importes se escriben solo con dígitos, punto de miles y coma decimal: sin signo ni letras.
 export const amountText = (value: string) => value.replace(/[^\d.,]/g, "");
 export const parsePrice = (value: string) => {

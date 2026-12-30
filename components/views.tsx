@@ -428,7 +428,7 @@ export function FichasView({
       <AviantoPageHeader title="Fichas de trabajo" description="Consultá y administrá las órdenes de trabajo del taller." actions={(can("fichas.crear") ? <button className="button primary" onClick={onNewOrder}><Plus size={19} />Nueva ficha</button> : null)} />
        <AviantoPanel className="record-list-panel">
          <FilterBar
-            primary={<SearchBox value={query} onChange={(value) => { setQuery(value); setPage(1); }} placeholder={pendingIntake ? "Patente o moto" : "Número o cliente"} />}
+            primary={<SearchBox value={query} onChange={(value) => { setQuery(value); setPage(1); }} placeholder={pendingIntake ? "Patente o moto" : "Número, cliente o patente"} />}
             activeCount={(status !== "Todos" ? 1 : 0) + (pendingIntake ? 0 : (paymentStatus !== "Todos" ? 1 : 0) + (desde ? 1 : 0) + (hasta ? 1 : 0)) + (sortBy !== "fechaIngreso" ? 1 : 0)}
           >
             <SelectField value={status} onChange={(value) => { setStatus(value as typeof status); setSortBy("fechaIngreso"); setPage(1); }} options={[{ value: "Todos", label: "Todos los estados" }, ...fichaFilterStatuses.map((option) => ({ value: option, label: option }))]} placeholder="Todos los estados" icon={Filter} ariaLabel="Filtrar fichas por estado" />

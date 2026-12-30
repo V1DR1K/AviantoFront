@@ -986,7 +986,7 @@
   min-inline-size: 0;
 }
 
-@container ficha-work-list (max-width: 840px) {
+@container ficha-work-list (max-width: 960px) {
   .avianto-ficha-form .line-item {
     grid-template-columns: minmax(0, 1fr) max-content max-content;
     grid-template-areas:

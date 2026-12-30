@@ -1731,7 +1731,7 @@ td small {
 }
 .order-form .line-item {
   display: grid;
-  grid-template-columns: minmax(260px, 1fr) minmax(130px, 150px) minmax(112px, 142px) auto 44px;
+  grid-template-columns: minmax(260px, 1fr) minmax(224px, 280px) minmax(112px, max-content) auto 44px;
   grid-template-areas:
     "description price total status delete"
     "observation observation observation observation observation";
