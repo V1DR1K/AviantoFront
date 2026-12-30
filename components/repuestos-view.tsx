@@ -19,6 +19,7 @@ import { ConfirmModal, Dialog, EmptyState, FilterBar, LoadingState, Pagination, 
 import { PaymentLedger } from "./payment-ledger";
 import { AviantoRecordList } from "./avianto-records";
 import { AviantoPage, AviantoPageHeader, AviantoPanel, AviantoRecordHero } from "./avianto-layout";
+import { nuevoId } from "../lib/id";
 
 const date = formatDateInAr;
 const errorMessage = (reason: unknown) => reason instanceof Error ? reason.message : "No fue posible cargar la información.";
@@ -156,8 +157,8 @@ export function CreateRepuestoDialog({
   const [fichas, setFichas] = useState<FichaResponse[]>([]);
   const [fichaId, setFichaId] = useState(initial?.fichaId ?? prefill?.fichaId ?? "");
   const [rows, setRows] = useState<{ key: string; descripcion: string; tipo: string; cantidad: string; precio: string; estado?: string; fichaTrabajoId?: string }[]>(initial?.items.length
-    ? initial.items.map((item) => ({ key: crypto.randomUUID(), descripcion: item.descripcion, tipo: item.tipo === "ACCESORIO" ? "Accesorio" : "Repuesto", cantidad: String(item.cantidad), precio: String(item.precioCosto), estado: item.estado, fichaTrabajoId: item.fichaTrabajoId ?? undefined }))
-    : [{ key: crypto.randomUUID(), descripcion: "", tipo: "Repuesto", cantidad: "1", precio: "" }]);
+    ? initial.items.map((item) => ({ key: nuevoId(), descripcion: item.descripcion, tipo: item.tipo === "ACCESORIO" ? "Accesorio" : "Repuesto", cantidad: String(item.cantidad), precio: String(item.precioCosto), estado: item.estado, fichaTrabajoId: item.fichaTrabajoId ?? undefined }))
+    : [{ key: nuevoId(), descripcion: "", tipo: "Repuesto", cantidad: "1", precio: "" }]);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     if (!clientId) return;
@@ -251,7 +252,7 @@ export function CreateRepuestoDialog({
               <button type="button" className="remove-item" aria-label="Quitar ítem" onClick={() => setRows((all) => all.filter((r) => r.key !== row.key))}>×</button>
             </div>
           ))}
-          <button type="button" className="text-button" onClick={() => setRows((all) => [...all, { key: crypto.randomUUID(), descripcion: "", tipo: "Repuesto", cantidad: "1", precio: "" }])}><Plus size={17} />Agregar ítem</button>
+          <button type="button" className="text-button" onClick={() => setRows((all) => [...all, { key: nuevoId(), descripcion: "", tipo: "Repuesto", cantidad: "1", precio: "" }])}><Plus size={17} />Agregar ítem</button>
         </div>
         <div className="repuesto-total"><span>Costo del pedido</span><strong>{money(subtotalCosto)}</strong><span>Precio final (+{GANANCIA_REPUESTOS_PCT}%)</span><strong>{money(subtotalVenta)}</strong></div>
         <div className="modal-actions"><button type="button" className="button secondary" onClick={onClose}>Cancelar</button><button className="button primary" disabled={saving || !can(initial ? "pedidos.editar" : "pedidos.crear")}>{saving ? "Guardando..." : initial ? "Guardar cambios" : "Guardar pedido"}</button></div>

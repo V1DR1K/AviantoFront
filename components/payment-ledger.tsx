@@ -9,6 +9,7 @@ import { formatDateInAr, formatDateShortInAr, formatDateTimeInAr, todayInAr } fr
 import type { PagoResponse, PaymentMethod } from "../lib/types";
 import { ActionNoticeDialog, ConfirmModal, Dialog, SelectField, StatusBadge, type ActionNotice, type Notify } from "./ui";
 import { AviantoPanel, AviantoPanelHeader } from "./avianto-layout";
+import { nuevoId } from "../lib/id";
 
 const paymentMethods: PaymentMethod[] = ["Efectivo", "Transferencia", "Débito", "Crédito", "Mercado Pago", "Otro"];
 const errorMessage = (reason: unknown) => reason instanceof Error ? reason.message : "No fue posible actualizar los pagos.";
@@ -63,7 +64,7 @@ export function PaymentLedger({
       });
       return;
     }
-    setIdempotencyKey(crypto.randomUUID());
+    setIdempotencyKey(nuevoId());
     setFormOpen(true);
   };
   const openAnnulPicker = () => {
@@ -119,7 +120,7 @@ export function PaymentLedger({
     try {
       await api<PagoResponse>(endpoint, {
         method: "POST",
-        body: JSON.stringify({ monto, fecha: paymentDate || undefined, medioPago: paymentMethod || undefined, idempotencyKey: idempotencyKey ?? crypto.randomUUID() }),
+        body: JSON.stringify({ monto, fecha: paymentDate || undefined, medioPago: paymentMethod || undefined, idempotencyKey: idempotencyKey ?? nuevoId() }),
       });
       await Promise.all([loadPayments(), onDocumentChange()]);
       resetForm();

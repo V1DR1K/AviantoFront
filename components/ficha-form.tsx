@@ -23,6 +23,7 @@ import { BudgetBreakdown, BudgetTotals } from "./budget-breakdown";
 import { FichaConflictDialog } from "./ficha-conflict-dialog";
 import { draftDeFicha } from "../lib/ficha-merge";
 import { AviantoPageHeader, StickyActionBar } from "./avianto-layout";
+import { nuevoId } from "../lib/id";
 
 type Line = {
   key: string;
@@ -212,7 +213,7 @@ export function FichaForm({
     setDescuentoGlobal(Number(ficha.descuentoGlobal ?? 0));
     setExisting(ficha.fotos);
     const nextTrabajos = ficha.trabajos.map((trabajo) => ({
-      key: crypto.randomUUID(),
+      key: nuevoId(),
       id: trabajo.id,
       descripcion: trabajo.descripcion,
       precioUnitario: trabajo.precioUnitario,
@@ -367,7 +368,7 @@ export function FichaForm({
     return () => window.removeEventListener("beforeunload", warnBeforeUnload);
   }, [isDirty]);
   const addTrabajo = (r?: Partial<Line>) => {
-    const key = crypto.randomUUID();
+    const key = nuevoId();
     setTrabajos((previous) => [
       {
         key,
@@ -415,7 +416,7 @@ export function FichaForm({
         ...converted.map((file) => {
           const url = URL.createObjectURL(file);
           photoUrls.current.add(url);
-          return { file, url, idempotencyKey: crypto.randomUUID() };
+          return { file, url, idempotencyKey: nuevoId() };
         }),
       ]);
     } catch (reason) {
