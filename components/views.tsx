@@ -866,6 +866,7 @@ export function FichaDetail({
     if (aviso) return setActionNotice(aviso);
     onConfirm({ title: "Eliminar ficha cargada por error", body: `Vas a dar de baja la ficha ${ficha.numero} (${current}). Los pagos registrados se conservan.${current !== "Entregada" && current !== "Cancelada" ? " La moto volverá a Disponible." : ""} Podés recuperarla desde Perfil → Fichas.`, confirmLabel: "Eliminar ficha", successMessage: "Ficha eliminada correctamente.", action: () => api(`/fichas/${ficha.id}`, { method: "DELETE" }).then(onBack) });
   } });
+  const retentionNote = isAdministrator ? "Administración puede editar y eliminar sin límite de tiempo." : current !== "Entregada" ? "El plazo de 15 días para editar o eliminar empieza al marcar la entrega." : editBlockReason ?? (ficha.fechaCierre && `Podés editar o eliminar con el permiso correspondiente hasta el ${new Date(ficha.fechaCierre).toLocaleString("es-AR")}.`);
   return (
     <AviantoPage className="ficha-detail-page">
       <section className="ficha-record-hero" aria-label={`Ficha ${ficha.numero} de ${ficha.patente}`}>
@@ -881,7 +882,6 @@ export function FichaDetail({
           <StatusBadge status={ficha.estado} />
           <StatusBadge status={ficha.estadoPago} />
         </div>
-        <p className="muted">{isAdministrator ? "Administración puede editar y eliminar sin límite de tiempo." : current !== "Entregada" ? "El plazo de 15 días para editar o eliminar empieza al marcar la entrega." : editBlockReason ?? (ficha.fechaCierre && `Podés editar o eliminar con el permiso correspondiente hasta el ${new Date(ficha.fechaCierre).toLocaleString("es-AR")}.`)}</p>
       </section>
       <ol className={`flow-steps${current === "Cancelada" ? " canceled" : ""}`} aria-label="Etapas de la ficha">
         {flowSteps.map((step) => {
@@ -903,6 +903,7 @@ export function FichaDetail({
         )}
       </ol>
       <StickyActionBar className="ficha-actions">
+        {retentionNote && <p className="muted ficha-actions-note">{retentionNote}</p>}
         {bottomActions.filter((action) => action.className === "primary").map((action) => <button key={action.key} className={`button large primary${action.key === "aprobar" && (!revision || pendingControls.length > 0) ? " action-unavailable" : ""}`} disabled={Boolean(pending)} onClick={action.onClick}>{action.label}</button>)}
         {can("fichas.editar") && <button type="button" className={`ficha-icon-button ficha-edit-trigger${editBlockReason ? " action-unavailable" : ""}`} onClick={() => editBlockReason
           ? setActionNotice({ title: "Editar ficha", reason: editBlockReason, nextStep: "La ficha queda disponible para consulta. Abrí el detalle para revisar las acciones que permite su estado." })

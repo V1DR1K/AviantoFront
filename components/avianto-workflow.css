@@ -894,6 +894,13 @@
 .ficha-detail-page .ficha-more-actions > div { top: calc(100% + 8px); right: 0; bottom: auto; left: auto; min-width: 240px; z-index: 40; transform-origin: top right; }
 .ficha-detail-page .ficha-more-actions.is-open > div { pointer-events: auto; }
 
+/* The edit/delete deadline note sits on the left of the bar; on narrow screens it takes its own row. */
+.ficha-detail-page .ficha-actions { flex-wrap: wrap; }
+.ficha-detail-page .ficha-actions > .ficha-actions-note { flex: 1 0 100%; min-width: 0; margin: 0; text-align: left; }
+@media (min-width: 768px) {
+  .ficha-detail-page .ficha-actions > .ficha-actions-note { flex: 1 1 240px; }
+}
+
 /* Desktop: the primary action keeps its natural width. */
 @media (min-width: 768px) {
   .ficha-detail-page .ficha-actions > .button.primary { flex: 0 0 auto; min-width: 240px; }
