@@ -17,7 +17,7 @@ export function AviantoHeader({ onMenu, onHome, onIntake }: { onMenu: () => void
   );
 }
 
-export function BottomNavigation({ page, onPage, onMenu }: { page: string; onPage: (page: string) => void; onMenu: () => void }) {
+export function BottomNavigation({ page, onPage, onMenu, avisoEnMas = false }: { page: string; onPage: (page: string) => void; onMenu: () => void; avisoEnMas?: boolean }) {
   const can = usePermission();
   const items = [
     { id: "repuestos", label: "Pedidos", artwork: "/brand/avianto-svg/nav-pedidos.svg" },
@@ -27,9 +27,10 @@ export function BottomNavigation({ page, onPage, onMenu }: { page: string; onPag
   ].filter(({ id }) => !pagePermission[id] || can(pagePermission[id]));
   return (
     <nav className="avianto-bottom-navigation" aria-label="Navegación móvil" style={{ gridTemplateColumns: `repeat(${items.length + 1}, minmax(0, 1fr))` }}>
-      <button type="button" className={page === "more" ? "active" : ""} aria-label="Más opciones" aria-current={page === "more" ? "page" : undefined} onClick={onMenu}>
+      <button type="button" className={page === "more" ? "active" : ""} aria-label={avisoEnMas ? "Más opciones, hay services por avisar" : "Más opciones"} aria-current={page === "more" ? "page" : undefined} onClick={onMenu}>
         <span className="avianto-bottom-art" style={{ "--avianto-nav-art": "url('/brand/avianto-svg/nav-more.svg')" } as CSSProperties} aria-hidden="true" />
         <span className="avianto-bottom-label">Más</span>
+        {avisoEnMas && <span className="nav-dot" aria-hidden="true" />}
       </button>
       {items.map(({ id, label, artwork }) => <button type="button" key={id} className={page === id ? "active" : ""} aria-label={label} aria-current={page === id ? "page" : undefined} onClick={() => onPage(id)}>
         <span className="avianto-bottom-art" style={{ "--avianto-nav-art": `url('${artwork}')` } as CSSProperties} aria-hidden="true" />

@@ -6,11 +6,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { opcionesEliminarFicha, parametrosEliminarFicha, type ConfirmOption } from "../lib/ficha-eliminacion";
 import { usePermission } from "./permissions-context";
 import type { ReactNode } from "react";
-import { ArrowDownUp, ArrowLeft, Check, ChevronDown, Download, Edit3, Eye, ExternalLink, FileDown, FileText, Filter, ListChecks, MoreHorizontal, Plus, Trash2, Undo2, X } from "lucide-react";
+import { ArrowDownUp, ArrowLeft, BellRing, Check, ChevronDown, Download, Edit3, Eye, ExternalLink, FileDown, FileText, Filter, ListChecks, MoreHorizontal, Plus, Trash2, Undo2, X } from "lucide-react";
 import { api, download, objectUrl } from "../lib/api";
 import { foreignMoney, GANANCIA_REPUESTOS_PCT, integerInput, money, parseIntegerInput, paymentAmount } from "../lib/format";
 import { daysAgoInAr, formatDateInAr, todayInAr } from "../lib/dates";
 import { matchesSearchText } from "../lib/search";
+import { descargarAvisoService, serviceDue } from "../lib/service-aviso";
 import type {
   BillingMonthResponse,
   ClientCompletionResponse,
@@ -112,6 +113,8 @@ export function Dashboard({
   onOpenMoto,
   userName,
   initialSection = "taller",
+  servicesPendientes = 0,
+  onOpenServices,
   notify,
 }: {
   onIntake: () => void;
@@ -119,6 +122,8 @@ export function Dashboard({
   onOpenMoto: (id: string) => void;
   userName?: string;
   initialSection?: "taller" | "ventas";
+  servicesPendientes?: number;
+  onOpenServices?: () => void;
   notify: Notify;
 }) {
   const can = usePermission();
@@ -178,6 +183,11 @@ export function Dashboard({
           <p>{userName ? `Hola, ${userName}` : "Resumen operativo"}</p>
           {can("motos.ingresar_taller") && <button type="button" className="avianto-mobile-cta" onClick={onIntake}>+&nbsp; Ingresar moto</button>}
         </section>
+        {servicesPendientes > 0 && <div className="service-alert" role="status">
+          <BellRing size={22} aria-hidden="true" />
+          <p><strong>{servicesPendientes === 1 ? "1 moto tiene que hacerse el service" : `${servicesPendientes} motos tienen que hacerse el service`}</strong><span>Avisale al cliente desde Services.</span></p>
+          {onOpenServices && <button type="button" className="button secondary" onClick={onOpenServices}>Ver services</button>}
+        </div>}
         <h2 className="avianto-red-heading">Resumen</h2>
         {!canSeeSummary ? <EmptyState title="Resumen no disponible" body="Tu usuario no tiene acceso al resumen. Usá el menú para ir a tus secciones." /> : <div className="avianto-screen-body">
           <div className="avianto-segmented" role="group" aria-label="Circuito del dashboard">
@@ -1193,15 +1203,19 @@ export function ServicesView({ onOpenMoto, notify }: { onOpenMoto: (id: string) 
       .catch((reason) => { if (!controller.signal.aborted) { setLoadError(errorMessage(reason)); notify(errorMessage(reason), "error"); } });
     return () => controller.abort();
   }, [notify, reloadKey]);
-  const overdue = rows?.filter((row) => row.atrasadoKm || row.atrasadoFecha) ?? [];
-  const withoutRef = rows?.filter((row) => row.sinReferencia && !row.atrasadoKm && !row.atrasadoFecha) ?? [];
-  const upcoming = rows?.filter((row) => !row.sinReferencia && !row.atrasadoKm && !row.atrasadoFecha) ?? [];
-  const stateFor = (row: NextServiceResponse) => row.atrasadoKm || row.atrasadoFecha ? "Atrasado" : row.sinReferencia ? "Sin services" : "Al día";
-  const visible = (rows ?? []).filter((row) => matchesSearchText(`${row.patente} ${row.moto} ${row.cliente}`, query) && (filter === "Todos" || stateFor(row) === filter));
+  const overdue = rows?.filter(serviceDue) ?? [];
+  const withoutRef = rows?.filter((row) => row.sinReferencia && !serviceDue(row)) ?? [];
+  const upcoming = rows?.filter((row) => !row.sinReferencia && !serviceDue(row)) ?? [];
+  const stateFor = (row: NextServiceResponse) => serviceDue(row) ? "Atrasado" : row.sinReferencia ? "Sin services" : "Al día";
+  const visible = (rows ?? []).filter((row) => matchesSearchText(`${row.patente} ${row.moto} ${row.cliente}`, query) && (filter === "Todos" || stateFor(row) === filter))
+    .sort((a, b) => Number(serviceDue(b)) - Number(serviceDue(a)));
+  const descargarAviso = (row: NextServiceResponse) => void descargarAvisoService(row)
+    .then(() => notify(`Aviso de ${row.patente} descargado.`))
+    .catch((reason) => notify(errorMessage(reason), "error"));
   return <AviantoPage className="services-page">
     <AviantoPageHeader title="Services" description="Próximos vencimientos, kilometraje y mantenimiento de cada moto." />
     {rows && !loadError && <div className="metrics avianto-metrics">
-      <Metric label="Atrasados" value={String(overdue.length)} tone="danger" detail="Superaron la fecha o el kilometraje" />
+      <Metric label="Atrasados" value={String(overdue.length)} tone="danger" detail="Llegaron a la fecha o al kilometraje" />
       <Metric label="Al día" value={String(upcoming.length)} tone="green" detail="Con el próximo service programado" />
       <Metric label="Sin services" value={String(withoutRef.length)} tone="neutral" detail="Sin un mantenimiento de referencia" />
     </div>}
@@ -1218,7 +1232,10 @@ export function ServicesView({ onOpenMoto, notify }: { onOpenMoto: (id: string) 
           { label: "Último service", value: row.kmUltimoService != null ? `${row.kmUltimoService.toLocaleString("es-AR")} km` : "Sin registro" },
           { label: "Próximo service", value: <>{row.proximKm != null ? `${row.proximKm.toLocaleString("es-AR")} km` : "Sin referencia"}{row.proximaFecha && <small>{date(row.proximaFecha)}</small>}{!row.sinReferencia && !row.atrasadoKm && row.kmFaltan != null && <small>Faltan {row.kmFaltan.toLocaleString("es-AR")} km</small>}</> },
           { label: "Estado", value: <StatusBadge status={stateFor(row)} /> },
-        ], actions: <button type="button" className="text-button" onClick={() => onOpenMoto(row.motoId)}>Abrir perfil</button>,
+        ], actions: <>
+          {serviceDue(row) && <button type="button" className="text-button" onClick={() => descargarAviso(row)} aria-label={`Descargar aviso de ${row.patente}`}><Download size={17} aria-hidden="true" />Descargar aviso</button>}
+          <button type="button" className="text-button" onClick={() => onOpenMoto(row.motoId)}>Abrir perfil</button>
+        </>,
       }))} /> : <EmptyState title="No hay services para mostrar" body="Probá con otra búsqueda o cambiá el estado seleccionado." />}
     </AviantoPanel>
   </AviantoPage>;
