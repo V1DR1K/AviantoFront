@@ -35,7 +35,7 @@ import type {
 } from "../lib/types";
 import { ActionNoticeDialog, ConfirmModal, Dialog, EmptyState, FilterBar, LoadingState, Pagination, SearchBox, SelectField, StatusBadge, type ActionNotice, type Notify } from "./ui";
 import { calculateCurrencyTotals } from "../lib/ficha-budget";
-import { BudgetBreakdown, BudgetTotals } from "./budget-breakdown";
+import { BudgetBreakdown, BudgetTotals, fichaTotalText, lineAmounts } from "./budget-breakdown";
 import { PaymentLedger } from "./payment-ledger";
 import { MetricCard, StatusRail, VehicleCard, VehicleField } from "./avianto-mobile";
 import { VehicleImage } from "./vehicle-image";
@@ -448,7 +448,7 @@ export function FichasView({
               { label: "Estado", value: <StatusBadge status={ficha.estado} /> },
               { label: "Pago", value: <StatusBadge status={ficha.estadoPago} /> },
               { label: "Fecha de ingreso", value: date(ficha.fechaIngreso) },
-              { label: "Total", value: paymentAmount(ficha.total) },
+              { label: "Total", value: fichaTotalText(ficha) },
             ], actions: <>
               <button type="button" className="text-button" onClick={() => onSelect(ficha)} aria-label={`Ver ficha ${ficha.numero}`}><Eye size={17} />Abrir ficha</button>
               {can("fichas.editar") && <button type="button" className={`text-button secondary${editUnavailableReason ? " action-unavailable" : ""}`} onClick={() => editUnavailableReason
@@ -508,8 +508,7 @@ function ItemRow({
       <div className="detail-work-copy" role="cell"><div className="detail-work-title"><strong>{item.descripcion}</strong>{item.observacionTrabajo?.trim() && <span className="work-observation-indicator" role="img" aria-label="Tiene observaciones" title="Tiene observaciones" />}</div>{item.observacionTrabajo && <p className="work-observation">{item.observacionTrabajo}</p>}</div>
       <div className="detail-work-meta" role="cell">
         <StatusBadge status={item.estadoTrabajo} />
-        <span className="detail-work-price">{item.monedaOrigen === "USD" ? `${foreignMoney(Number(item.precioOrigen ?? 0))} → ${paymentAmount(Number(item.precioUnitario))}` : paymentAmount(Number(item.precioUnitario))}{item.descuento > 0 && ` · desc. ${paymentAmount(Number(item.descuento))}`}</span>
-        {item.monedaOrigen === "USD" && item.cotizacionUsd != null && <small className="detail-work-exchange">Venta {item.referenciaCotizacion ?? "USD"} · {paymentAmount(Number(item.cotizacionUsd))} por USD</small>}
+        <span className="detail-work-price">{lineAmounts(item).format(lineAmounts(item).precio)}{item.descuento > 0 && ` · desc. ${lineAmounts(item).format(lineAmounts(item).descuento)}`}</span>
       </div>
       <div className="detail-work-actions" role="cell">{can("fichas.editar") && <button type="button" className={`ficha-icon-button is-danger${canDelete ? "" : " action-unavailable"}`} onClick={canDelete ? onDelete : onBlockedDelete} aria-label={`Eliminar trabajo ${item.descripcion}`} title={canDelete ? "Eliminar trabajo" : "Consultar por qué no se puede eliminar"}><Trash2 size={17} aria-hidden="true" /></button>}</div>
     </div>
@@ -939,7 +938,7 @@ export function FichaDetail({
                   />
                 ))}
               </div> : <p className="ficha-table-note">Los trabajos se muestran en el estado registrado al preparar la revisión.</p>}
-              <FichaTotalBar label="Total" value={paymentAmount(ficha.total)} />
+              <FichaTotalBar label="Total" value={fichaTotalText(ficha)} />
               <details className="ficha-disclosure">
                 <summary><span>Observaciones</span><ChevronDown size={18} aria-hidden="true" /></summary>
                 <p>{ficha.observaciones?.trim() || "Sin observaciones registradas."}</p>
@@ -995,6 +994,7 @@ export function FichaDetail({
                   descuentoGlobal={ficha.descuentoGlobal}
                   iva={ivaValor}
                   totalPresupuesto={totalPresupuesto}
+                  totalesPorMoneda={totalesPorMoneda}
                   showTotal={false}
                   showPaymentBalance={false}
                 />

@@ -1,8 +1,22 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { FichaCurrencyTotals } from "../lib/ficha-budget";
-import { foreignMoney, paymentAmount } from "../lib/format";
+import { calculateCurrencyTotals, type FichaBudgetCurrencyLine, type FichaCurrencyTotals } from "../lib/ficha-budget";
+import { foreignMoney, money, paymentAmount } from "../lib/format";
+
+/** Importes de un renglón en la moneda en la que se anotó. */
+export function lineAmounts(trabajo: FichaBudgetCurrencyLine) {
+  const usd = trabajo.monedaOrigen === "USD";
+  const precio = Number(usd ? trabajo.precioOrigen ?? 0 : trabajo.precioUnitario);
+  const descuento = Number(usd ? trabajo.descuentoOrigen ?? 0 : trabajo.descuento);
+  return { precio, descuento, neto: Math.max(0, precio - descuento), format: usd ? foreignMoney : paymentAmount };
+}
+
+/** Total de una ficha sin repuestos; con trabajos en dólares, los dos importes por separado. */
+export function fichaTotalText(ficha: { total: number; trabajos?: FichaBudgetCurrencyLine[]; descuentoGlobal?: number; iva?: boolean }) {
+  const totales = calculateCurrencyTotals({ trabajos: ficha.trabajos ?? [], descuentoGlobal: ficha.descuentoGlobal ?? 0, iva: Boolean(ficha.iva), totalRepuestos: 0 });
+  return totales ? `${money(totales.pesos)} + ${foreignMoney(totales.dolares)}` : money(ficha.total);
+}
 
 export function BudgetTotals({ totalPresupuesto, totalesPorMoneda, className }: {
   totalPresupuesto: number;
@@ -14,7 +28,6 @@ export function BudgetTotals({ totalPresupuesto, totalesPorMoneda, className }: 
     <div className="budget-currency-totals">
       <div className={className}><span>Total en pesos</span><strong>{paymentAmount(totalesPorMoneda.pesos)}</strong></div>
       <div className={className}><span>Total en dólares</span><strong>{foreignMoney(totalesPorMoneda.dolares)}</strong></div>
-      <p className="budget-currency-converted">Todo convertido a pesos: <strong>{paymentAmount(totalPresupuesto)}</strong></p>
     </div>
   );
 }
@@ -51,7 +64,21 @@ export function BudgetBreakdown({
   const subtotal = Math.max(0, subtotalTrabajos - descuentoGlobal) + totalRepuestos;
   return (
     <section className="budget-breakdown" aria-label="Totales del presupuesto">
-      <div className="budget-breakdown-lines">
+      {totalesPorMoneda ? <div className="budget-breakdown-lines">
+        {descuentoControl && <label className="budget-breakdown-row budget-discount"><span>Descuento global (en pesos)</span>{descuentoControl}</label>}
+        {descuentoGlobalError && <p className="budget-breakdown-error" id="budget-global-discount-error" role="alert">{descuentoGlobalError}</p>}
+        {(["pesos", "dolares"] as const).map((moneda) => {
+          const cuenta = totalesPorMoneda.detalle[moneda];
+          const format = moneda === "dolares" ? foreignMoney : paymentAmount;
+          return <div className="budget-currency-account" key={moneda}>
+            <h4>{moneda === "pesos" ? "En pesos" : "En dólares"}</h4>
+            <div className="budget-breakdown-row"><span>Trabajos y servicios</span><strong>{format(cuenta.trabajos)}</strong></div>
+            {moneda === "pesos" && <div className="budget-breakdown-row"><span>Repuestos y accesorios</span><strong>{format(totalesPorMoneda.detalle.repuestos)}</strong></div>}
+            {cuenta.descuento > 0 && <div className="budget-breakdown-row budget-discount"><span>Descuento global</span><strong>-{format(cuenta.descuento)}</strong></div>}
+            {cuenta.iva > 0 && <div className="budget-breakdown-row"><span>IVA 21%</span><strong>{format(cuenta.iva)}</strong></div>}
+          </div>;
+        })}
+      </div> : <div className="budget-breakdown-lines">
         <div className="budget-breakdown-row"><span>Trabajos y servicios</span><strong>{paymentAmount(subtotalTrabajos)}</strong></div>
         <div className="budget-breakdown-row"><span>Repuestos y accesorios</span><strong>{paymentAmount(totalRepuestos)}</strong></div>
         {descuentoControl ? <label className="budget-breakdown-row budget-discount"><span>Descuento global</span>{descuentoControl}</label> : descuentoGlobal > 0 && <div className="budget-breakdown-row budget-discount"><span>Descuento global</span><strong>-{paymentAmount(descuentoGlobal)}</strong></div>}
@@ -59,7 +86,7 @@ export function BudgetBreakdown({
         {baseImponibleTrabajos !== undefined && <div className="budget-breakdown-row budget-tax-base"><span>Base IVA (trabajos)</span><strong>{paymentAmount(baseImponibleTrabajos)}</strong></div>}
         <div className="budget-breakdown-row budget-subtotal"><span>Subtotal</span><strong>{paymentAmount(subtotal)}</strong></div>
         {iva > 0 && <div className="budget-breakdown-row"><span>IVA 21%</span><strong>{paymentAmount(iva)}</strong></div>}
-      </div>
+      </div>}
       {showTotal && <BudgetTotals className="budget-total total" totalPresupuesto={totalPresupuesto} totalesPorMoneda={totalesPorMoneda} />}
       {showPaymentBalance && montoCobradoPresupuesto !== undefined && saldoPendientePresupuesto !== undefined && (
         <div className="budget-payment-balance" aria-label="Saldo combinado de ficha y repuestos">

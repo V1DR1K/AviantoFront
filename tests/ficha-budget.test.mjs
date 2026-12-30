@@ -66,7 +66,11 @@ test("budget keeps separate totals for peso and dollar lines", () => {
   ];
   const input = { trabajos, descuentoGlobal: 20000, iva: true, totalRepuestos: 12000 };
 
-  assert.deepEqual(calculateCurrencyTotals(input), { pesos: 120900, dolares: 108.9 });
+  assert.deepEqual(calculateCurrencyTotals(input), {
+    pesos: 120900,
+    dolares: 108.9,
+    detalle: { pesos: { trabajos: 100000, descuento: 10000, iva: 18900 }, dolares: { trabajos: 100, descuento: 10, iva: 18.9 }, repuestos: 12000 },
+  });
   // Con la cotización de la línea (1000), ambos contadores suman el total general.
   assert.equal(120900 + 108.9 * 1000, calculateFichaBudget(input).totalPresupuesto);
   assert.equal(calculateCurrencyTotals({ ...input, trabajos: trabajos.slice(0, 1) }), null);

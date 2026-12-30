@@ -5,6 +5,7 @@ import { usePermission } from "./permissions-context";
 import { ArrowDownUp, ArrowRightLeft, Camera, Eye, FileText, Filter, LogIn, Menu, Pencil, Plus, RotateCcw, Settings2, Trash2, Undo2 } from "lucide-react";
 import { api } from "../lib/api";
 import { integerInput, money, parseIntegerInput } from "../lib/format";
+import { fichaTotalText } from "./budget-breakdown";
 import { formatDateInAr, formatDateShortInAr, todayInAr } from "../lib/dates";
 import { AbmFormModal, type AbmField } from "./modal/abm-form-modal";
 import { ClientCompletionDialog } from "./client-completion-dialog";
@@ -699,7 +700,7 @@ export function MotoDetail({
              </div>
              <div className="ficha-profile-current-fields">
                <VehicleField label="Fecha de ingreso" value={formatDateShortInAr(openFicha.fechaIngreso)} />
-               <VehicleField label="Total" value={money(openFicha.total)} />
+               <VehicleField label="Total" value={fichaTotalText(openFicha)} />
                <VehicleField label="Estado" value={<StatusBadge status={openFicha.estado} />} />
                <VehicleField label="Pago" value={<StatusBadge status={openFicha.estadoPago} />} />
              </div>
@@ -717,7 +718,7 @@ export function MotoDetail({
             <AviantoRecordList label="Fichas anteriores de la moto" records={fichaHistory.map((ficha) => ({
               id: ficha.id, title: ficha.numero, label: "Ficha", fields: [
                 { label: "Fecha de ingreso", value: formatDateShortInAr(ficha.fechaIngreso) },
-                { label: "Total", value: money(ficha.total) },
+                { label: "Total", value: fichaTotalText(ficha) },
                 { label: "Estado", value: <StatusBadge status={ficha.estado} /> },
                 { label: "Registro", value: <StatusBadge status={ficha.eliminada ? "Eliminada" : "Vigente"} /> },
                 { label: "Pago", value: <StatusBadge status={ficha.estadoPago} /> },

@@ -71,8 +71,8 @@ export type FichaBudgetCurrencyLine = FichaBudgetLine & {
 };
 
 /**
- * Separa el presupuesto según la moneda en la que se anotó cada trabajo. Devuelve null si no hay
- * trabajos activos en dólares. El descuento global (en pesos) se reparte en proporción entre ambas
+ * Separa el presupuesto en dos cuentas, según la moneda en la que se anotó cada trabajo, sin
+ * convertir dólares a pesos. Devuelve null si no hay trabajos activos en dólares. El descuento global (en pesos) se reparte en proporción entre ambas
  * monedas y el IVA se aplica a cada una; los repuestos se anotan en pesos.
  */
 export function calculateCurrencyTotals({
@@ -103,9 +103,16 @@ export function calculateCurrencyTotals({
     : 1;
   const factor = proporcion * (iva ? 1.21 : 1);
 
+  const cuenta = (trabajos: number) => ({
+    trabajos: roundMoney(trabajos),
+    descuento: roundMoney(trabajos * (1 - proporcion)),
+    iva: iva ? roundMoney(trabajos * proporcion * 0.21) : 0,
+  });
+
   return {
     pesos: roundMoney(trabajosArs * factor + totalRepuestos),
     dolares: roundMoney(trabajosUsd * factor),
+    detalle: { pesos: cuenta(trabajosArs), dolares: cuenta(trabajosUsd), repuestos: roundMoney(totalRepuestos) },
   };
 }
 

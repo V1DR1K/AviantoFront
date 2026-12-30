@@ -1050,3 +1050,10 @@
 @media (max-width: 767px) {
   .ficha-detail-page .detail-work-meta > span.detail-work-price { width: max-content; max-width: 92px; }
 }
+
+/* Pesos y dólares: una fila por moneda, sin desbordar con importes grandes. */
+.budget-currency-totals, .summary > .budget-currency-totals { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; }
+.budget-currency-totals > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; min-width: 0; }
+.budget-currency-totals > div strong { margin-left: auto; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.budget-currency-totals > .ficha-summary-total + .ficha-summary-total { margin-top: 0; padding-top: var(--space-2); }
+.budget-currency-account h4 { margin: var(--space-2) 0 0; color: var(--brand-blue); font-size: var(--text-sm); }

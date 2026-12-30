@@ -19,7 +19,7 @@ import type {
   TrabajoCatalogoResponse,
 } from "../lib/types";
 import { ActionNoticeDialog, ConfirmModal, StatusBadge, type ActionNotice, type Notify } from "./ui";
-import { BudgetBreakdown, BudgetTotals } from "./budget-breakdown";
+import { BudgetBreakdown, BudgetTotals, lineAmounts } from "./budget-breakdown";
 import { FichaConflictDialog } from "./ficha-conflict-dialog";
 import { draftDeFicha } from "../lib/ficha-merge";
 import { AviantoPageHeader, StickyActionBar } from "./avianto-layout";
@@ -370,6 +370,7 @@ export function FichaForm({
   const addTrabajo = (r?: Partial<Line>) => {
     const key = nuevoId();
     setTrabajos((previous) => [
+      ...previous,
       {
         key,
         descripcion: "",
@@ -382,7 +383,6 @@ export function FichaForm({
         realizado: false,
         ...r,
       },
-      ...previous,
     ]);
     requestAnimationFrame(() => workInputRefs.current[key]?.focus());
   };
@@ -605,8 +605,7 @@ export function FichaForm({
              <div className="form-section-heading">
                <h2 className="form-section-title">2. Trabajos a realizar</h2>
               </div>
-             {hasFormPermission && trabajos.length > 0 && <div className="section-add-row section-add-row-top"><button className={`text-button section-add-button section-add-after-list${editable ? "" : " action-unavailable"}`} type="button" onClick={() => tryFormAction("Agregar trabajo", () => addTrabajo())}><Plus size={17} />Agregar trabajo</button></div>}
-              <div className="line-items">
+                          <div className="line-items">
               {trabajos.map((trabajo) => (
                   <div className={`line-item${workStateClass(trabajo.estadoTrabajo, trabajo.realizado)}${workOpen === trabajo.key ? " is-work-open" : ""}`} key={trabajo.key}>
                   <label className="line-descr">
@@ -662,16 +661,12 @@ export function FichaForm({
                          })}
                        />
                      </label>
-                     {trabajo.monedaOrigen === "USD" && <small className="line-exchange-note">{rateForLine(trabajo) ? `Venta ${trabajo.referenciaCotizacion ?? selectedRateCode} · ${foreignMoney(rateForLine(trabajo) ?? 0, "ARS")} por USD${trabajo.fechaCotizacion ? ` · ${new Date(trabajo.fechaCotizacion).toLocaleString("es-AR")}` : ""}` : "Cotización guardada no disponible"}</small>}
                   </div>
                    <div className="line-total">
                      <span>Total</span>
                      <strong>
-                       {trabajo.precioUnitario > 0
-                         ? paymentAmount(
-                             Number(trabajo.precioUnitario) -
-                               Number(trabajo.descuento),
-                           )
+                       {lineAmounts(trabajo).precio > 0
+                         ? lineAmounts(trabajo).format(lineAmounts(trabajo).neto)
                          : "A definir"}
                      </strong>
                    </div>
@@ -744,9 +739,7 @@ export function FichaForm({
                 <article className="ficha-budget-line" key={trabajo.key}>
                   <div className="ficha-budget-line-copy">
                     <h3>{trabajo.descripcion || "Trabajo sin descripción"}{trabajo.estadoTrabajo === "Cancelado" ? " · Cancelado" : ""}</h3>
-                    <span>Precio unitario · {trabajo.monedaOrigen === "USD"
-                      ? `${foreignMoney(trabajo.precioOrigen)} · ${paymentAmount(trabajo.precioUnitario)}`
-                      : paymentAmount(trabajo.precioUnitario)}</span>
+                    <span>Precio unitario · {lineAmounts(trabajo).format(lineAmounts(trabajo).precio)}</span>
                   </div>
                   <label className="ficha-budget-discount">
                     Descuento unitario
@@ -775,15 +768,15 @@ export function FichaForm({
                       <span aria-hidden="true">%</span>
                     </span>
                     <small id={`line-discount-amount-${trabajo.key}`}>
-                      {trabajo.descuento > 0 ? `Descuento: −${paymentAmount(trabajo.descuento)}` : "Sin descuento"}
+                      {trabajo.descuento > 0 ? `Descuento: −${lineAmounts(trabajo).format(lineAmounts(trabajo).descuento)}` : "Sin descuento"}
                     </small>
                   </label>
                   <div className="ficha-budget-line-total">
                     <span>Total del trabajo</span>
                     <strong>{trabajo.estadoTrabajo === "Cancelado"
                       ? "—"
-                      : trabajo.precioUnitario > 0
-                        ? paymentAmount(Math.max(0, trabajo.precioUnitario - trabajo.descuento))
+                      : lineAmounts(trabajo).precio > 0
+                        ? lineAmounts(trabajo).format(lineAmounts(trabajo).neto)
                         : "A definir"}</strong>
                   </div>
                 </article>
@@ -897,14 +890,15 @@ export function FichaForm({
             {exchangeRatesLoading && <p className="summary-empty" role="status">Consultando cotizaciones…</p>}
             {exchangeRateError && <div className="exchange-rate-error" role="alert"><span>{exchangeRateError}</span><button type="button" className="text-button" onClick={refreshExchangeRates}>Reintentar</button></div>}
             {selectedRate && <p className="exchange-rate-caption">Venta {foreignMoney(selectedRate.venta, "ARS")} por USD · {selectedRate.fuente} · actualizado {new Date(selectedRate.fechaActualizacion).toLocaleString("es-AR")}</p>}
+            <p className="exchange-rate-caption">El presupuesto muestra pesos y dólares por separado. La cotización solo se usa para los cobros, que se registran en pesos.</p>
           </section>
           <section className="summary-group">
             <h3>Trabajos y servicios</h3>
             <div className="summary-work-list" aria-label="Trabajos de la ficha">
               {trabajos.length ? trabajos.map((trabajo) => (
                 <div key={trabajo.key} className={`summary-work${workStateClass(trabajo.estadoTrabajo, trabajo.realizado)}${trabajo.estadoTrabajo === "Cancelado" ? " cancelled" : ""}`}>
-                  <div className="summary-work-head"><strong>{trabajo.descripcion || "Trabajo sin descripción"}</strong><strong>{trabajo.estadoTrabajo === "Cancelado" ? "—" : paymentAmount(Math.max(0, trabajo.precioUnitario - trabajo.descuento))}</strong></div>
-                  <div className="summary-work-total"><small>Precio {trabajo.monedaOrigen === "USD" ? `${foreignMoney(trabajo.precioOrigen)} · ${paymentAmount(trabajo.precioUnitario)}` : paymentAmount(trabajo.precioUnitario)}{trabajo.descuento > 0 && ` · Desc. ${trabajo.descuentoPorcentaje}% (${paymentAmount(trabajo.descuento)})`}</small><small className="work-state-label">{trabajo.estadoTrabajo === "Realizado" || trabajo.realizado ? "Realizado" : trabajo.estadoTrabajo ?? "Pendiente"}</small></div>
+                  <div className="summary-work-head"><strong>{trabajo.descripcion || "Trabajo sin descripción"}</strong><strong>{trabajo.estadoTrabajo === "Cancelado" ? "—" : lineAmounts(trabajo).format(lineAmounts(trabajo).neto)}</strong></div>
+                  <div className="summary-work-total"><small>Precio {lineAmounts(trabajo).format(lineAmounts(trabajo).precio)}{trabajo.descuento > 0 && ` · Desc. ${trabajo.descuentoPorcentaje}% (${lineAmounts(trabajo).format(lineAmounts(trabajo).descuento)})`}</small><small className="work-state-label">{trabajo.estadoTrabajo === "Realizado" || trabajo.realizado ? "Realizado" : trabajo.estadoTrabajo ?? "Pendiente"}</small></div>
                   {trabajo.observacionTrabajo && <small>{trabajo.observacionTrabajo}</small>}
                 </div>
               )) : <p className="summary-empty">Agregá trabajos para ver su desglose.</p>}
