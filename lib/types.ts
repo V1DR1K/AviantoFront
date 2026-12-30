@@ -212,6 +212,12 @@ export interface FichaRequest {
   revision?: string;
 }
 export interface FichaResponse {
+  /** "total", "montoCobrado" y "saldoPendiente" son en pesos; estos, en dólares. */
+  totalUsd?: number;
+  montoCobradoUsd?: number;
+  saldoPendienteUsd?: number;
+  /** Ficha anterior a los dos saldos: se cobra entera en pesos. */
+  cobroEnPesos?: boolean;
   revision?: string;
   id: string;
   numero: string;
@@ -418,6 +424,7 @@ export interface RepuestoResponse {
   creadoEn: string;
 }
 export interface PagoResponse {
+  moneda?: "ARS" | "USD";
   id: string;
   monto: number;
   fecha: string;
@@ -484,6 +491,7 @@ export interface AuditoriaResponse {
 }
 export interface ReporteResponse { etiqueta: string; valor: number; }
 export interface BillingMonthResponse {
+  fichasTotalUsd?: number;
   mes: string;
   fichasTotal: number;
   repuestosCosto: number;

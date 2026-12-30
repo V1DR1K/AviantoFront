@@ -21,6 +21,7 @@ type AviantoSidebarNavigationProps = {
   onIntake: () => void;
   onToggleCollapse?: () => void;
   onClose?: () => void;
+  servicesPendientes?: number;
 };
 
 export function AviantoSidebarNavigation({
@@ -33,6 +34,7 @@ export function AviantoSidebarNavigation({
   onIntake,
   onToggleCollapse,
   onClose,
+  servicesPendientes = 0,
 }: AviantoSidebarNavigationProps) {
   const activeGroup = aviantoNavigationGroups.find((group) => group.items.some((item) => item.id === page))?.id;
   const [groupState, setGroupState] = useState({ page, group: activeGroup ?? "taller" });
@@ -48,18 +50,21 @@ export function AviantoSidebarNavigation({
   const renderItem = (item: AviantoNavigationItem) => {
     const Icon = item.icon;
     const active = page === item.id;
+    const pendientes = item.id === "services" ? servicesPendientes : 0;
+    const etiqueta = pendientes ? `${item.label}, ${pendientes} por avisar` : item.label;
     return (
       <button
         key={item.id}
         type="button"
         className={`avianto-nav-item${active ? " active" : ""}`}
-        aria-label={item.label}
+        aria-label={etiqueta}
         aria-current={active ? "page" : undefined}
         onClick={() => go(item.id)}
-        title={item.label}
+        title={etiqueta}
       >
         <Icon size={20} aria-hidden="true" />
         <span>{item.label}</span>
+        {pendientes > 0 && <b className="nav-badge" aria-hidden="true">{pendientes > 99 ? "99+" : pendientes}</b>}
       </button>
     );
   };
