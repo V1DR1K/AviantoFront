@@ -117,6 +117,7 @@
 .ficha-detail-page .flow-steps.canceled .flow-step.current strong { color: var(--color-danger); }
 
 .ficha-detail-page .ficha-actions { align-items: center; gap: var(--space-3); margin: 0 0 var(--ficha-section-gap); padding: var(--space-3); border-color: var(--color-border); box-shadow: none; background: var(--color-surface); backdrop-filter: none; }
+.ficha-detail-page .ficha-edit-trigger,
 .ficha-detail-page .ficha-more-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--size-touch-target); padding: 8px 14px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-surface); color: var(--brand-blue); font-weight: 700; }
 .ficha-detail-page .ficha-more-actions > div { max-width: calc(100vw - var(--space-8)); border-color: var(--color-border); box-shadow: var(--shadow-document); }
 .ficha-detail-page .payment-ledger { margin-bottom: 0; }
@@ -229,7 +230,6 @@
 }
 
 .ficha-record-hero-meta,
-.ficha-record-actions,
 .ficha-record-status {
   display: flex;
   align-items: center;
@@ -316,27 +316,6 @@
 .ficha-profile-current-fields .status[data-status="pagado"],
 .ficha-profile-current-fields .status[data-status="pago-completo"] { background: var(--brand-white); color: var(--color-success); }
 .ficha-profile-current-fields .status > svg { display: none; }
-
-.ficha-record-actions { justify-content: center; flex-wrap: wrap; }
-.ficha-record-actions > strong,
-.ficha-record-actions > button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: min(190px, 100%);
-  min-height: 48px;
-  gap: var(--space-2);
-  padding: 8px 16px;
-  border: 1px solid var(--brand-white);
-  border-radius: var(--radius-control);
-  color: var(--brand-white);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  text-align: center;
-}
-
-.ficha-record-actions > strong { background: var(--brand-white); color: var(--brand-blue); }
-.ficha-record-actions > button { background: transparent; font-size: var(--text-body); }
 
 .ficha-detail-page > .flow-steps {
   display: flex;
@@ -592,10 +571,6 @@
   .ficha-record-vehicle strong { min-height: 32px; padding: 5px 8px; font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ficha-record-status { gap: 6px; min-height: 20px; }
   .ficha-record-status .status { padding: 2px 9px; font-size: var(--text-xs); }
-  .ficha-record-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ficha-record-actions > strong,
-  .ficha-record-actions > button { min-width: 0; width: 100%; min-height: 40px; gap: 6px; padding: 5px 8px; font-size: var(--text-md); }
-  .ficha-record-actions > button svg { width: 15px; height: 15px; }
   .ficha-detail-page > .flow-steps { width: calc(100% + var(--mobile-page-gutter) + var(--mobile-page-gutter)); margin-inline: calc(0px - var(--mobile-page-gutter)); border-inline: 0; border-radius: 0; scroll-snap-type: inline proximity; }
   .ficha-detail-page > .flow-steps > .flow-step { flex: 0 0 25%; justify-content: center; min-width: 0; min-height: 38px; gap: 0; padding: 4px 3px; }
   .ficha-detail-page > .flow-steps > .flow-step[data-step="5"]:not(.flow-step-end) { display: none; }
@@ -663,8 +638,6 @@
   .ficha-record-hero-meta { min-height: 28px; }
   .ficha-record-hero h1 { min-height: 38px; font-size: var(--text-xl); }
   .ficha-record-vehicle strong { min-height: 32px; padding-block: 4px; }
-  .ficha-record-actions > strong,
-  .ficha-record-actions > button { min-height: var(--size-touch-target); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -836,7 +809,8 @@
 
 .ficha-detail-page .ficha-actions { position: static; bottom: auto; }
 .ficha-detail-page .ficha-actions:not(:has(> .button.primary)) { grid-template-columns: minmax(0, 1fr); justify-items: end; }
-.ficha-detail-page .ficha-more-trigger { width: 48px; height: 48px; }
+.ficha-detail-page .ficha-edit-trigger,
+.ficha-detail-page .ficha-more-trigger { width: 48px; height: 48px; padding: 0; }
 
 .ficha-detail-page .ficha-flow-sections { gap: 36px; width: 100%; max-width: none; }
 .ficha-detail-page .ficha-flow-sections > section { grid-column: 1; min-width: 0; }
@@ -911,19 +885,17 @@
 /* "Más acciones" menu: anchored to its trigger (the bar is not positioned, so the menu must be relative to the trigger wrapper). */
 .ficha-detail-page .ficha-more-actions { position: relative; width: 48px; justify-self: end; }
 .ficha-detail-page .ficha-actions { position: static; bottom: auto; z-index: auto; width: 100%; margin: 0; box-shadow: none; border-radius: var(--radius-surface); padding: var(--space-3); }
-@media (max-width: 767px) {
-  .ficha-detail-page .ficha-actions { grid-template-columns: minmax(0, 1fr) 48px; }
-  .ficha-detail-page .ficha-actions:not(:has(> .button.primary)) { grid-template-columns: 48px; justify-content: end; }
-  .ficha-detail-page .ficha-actions > .button.primary { width: 100%; }
-}
+/* The bar is a right-aligned row: primary action, edit and "Más acciones". */
+.ficha-detail-page .ficha-actions { display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: flex-end; }
+.ficha-detail-page .ficha-actions > .button.primary { flex: 1 1 0; width: auto; min-width: 0; min-height: 48px; }
+.ficha-detail-page .ficha-actions > .ficha-edit-trigger,
+.ficha-detail-page .ficha-actions > .ficha-more-actions { flex: 0 0 48px; }
 .ficha-detail-page .ficha-more-actions > div { top: calc(100% + 8px); right: 0; bottom: auto; left: auto; min-width: 240px; z-index: 40; transform-origin: top right; }
 .ficha-detail-page .ficha-more-actions.is-open > div { pointer-events: auto; }
 
-/* Desktop: the action bar sits on the right, the primary action keeps its natural width. */
+/* Desktop: the primary action keeps its natural width. */
 @media (min-width: 768px) {
-  .ficha-detail-page .ficha-actions { grid-template-columns: auto 48px; justify-content: end; justify-items: end; width: 100%; }
-  .ficha-detail-page .ficha-actions:not(:has(> .button.primary)) { grid-template-columns: 48px; }
-  .ficha-detail-page .ficha-actions > .button.primary { width: auto; min-width: 240px; }
+  .ficha-detail-page .ficha-actions > .button.primary { flex: 0 0 auto; min-width: 240px; }
 }
 
 /* Fill the shell: pages and their content blocks use the full content width instead of fixed caps (1600px, 1180px, 1120px, 760px).

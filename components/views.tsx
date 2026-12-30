@@ -882,11 +882,6 @@ export function FichaDetail({
           <StatusBadge status={ficha.estadoPago} />
         </div>
         <p className="muted">{isAdministrator ? "Administración puede editar y eliminar sin límite de tiempo." : current !== "Entregada" ? "El plazo de 15 días para editar o eliminar empieza al marcar la entrega." : editBlockReason ?? (ficha.fechaCierre && `Podés editar o eliminar con el permiso correspondiente hasta el ${new Date(ficha.fechaCierre).toLocaleString("es-AR")}.`)}</p>
-        <div className="ficha-record-actions">
-          {can("fichas.editar") && <button type="button" className={`ficha-icon-button is-ghost${editBlockReason ? " action-unavailable" : ""}`} onClick={() => editBlockReason
-            ? setActionNotice({ title: "Editar ficha", reason: editBlockReason, nextStep: "La ficha queda disponible para consulta. Abrí el detalle para revisar las acciones que permite su estado." })
-            : onEdit()} aria-label="Editar ficha" title={editBlockReason ?? "Editar ficha"}><Edit3 size={18} aria-hidden="true" /></button>}
-        </div>
       </section>
       <ol className={`flow-steps${current === "Cancelada" ? " canceled" : ""}`} aria-label="Etapas de la ficha">
         {flowSteps.map((step) => {
@@ -909,6 +904,9 @@ export function FichaDetail({
       </ol>
       <StickyActionBar className="ficha-actions">
         {bottomActions.filter((action) => action.className === "primary").map((action) => <button key={action.key} className={`button large primary${action.key === "aprobar" && (!revision || pendingControls.length > 0) ? " action-unavailable" : ""}`} disabled={Boolean(pending)} onClick={action.onClick}>{action.label}</button>)}
+        {can("fichas.editar") && <button type="button" className={`ficha-icon-button ficha-edit-trigger${editBlockReason ? " action-unavailable" : ""}`} onClick={() => editBlockReason
+          ? setActionNotice({ title: "Editar ficha", reason: editBlockReason, nextStep: "La ficha queda disponible para consulta. Abrí el detalle para revisar las acciones que permite su estado." })
+          : onEdit()} aria-label="Editar ficha" title={editBlockReason ?? "Editar ficha"}><Edit3 size={18} aria-hidden="true" /></button>}
         <MoreActions actions={[...bottomActions.filter((action) => action.className !== "primary"), { key: "pdf", label: "Descargar PDF", className: "secondary", icon: <FileDown size={18} aria-hidden="true" />, onClick: () => void download(`/fichas/${ficha.id}/pdf`, `${ficha.numero}.pdf`).catch((reason) => notify(errorMessage(reason), "error")) }]} pending={Boolean(pending)} />
       </StickyActionBar>
       <div className="ficha-flow-sections">
