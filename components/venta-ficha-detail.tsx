@@ -159,8 +159,7 @@ export function VentaFichaDetail({
         <div className={sold ? "is-ready" : ""}><CalendarClock size={17} aria-hidden="true" /><span>Turno / proceso</span><strong>{sold ? "Finalizado" : transfer ? "En proceso" : "Pendiente"}</strong></div>
       </section>
 
-      <section className="detail-grid venta-detail-grid">
-        <div className="form-stack">
+      <div className="venta-steps">
            {cancelled && <p className="form-notice sale-final-audit">Ficha cancelada{ficha.canceladaAt ? ` el ${appointmentDate(ficha.canceladaAt)}` : ""}{ficha.canceladaPor ? ` por ${ficha.canceladaPor}` : ""}. Motivo: {ficha.canceladaMotivo || "Sin detalle"}.</p>}
            <section className="panel sale-checklist-panel">
             <div className="panel-head">
@@ -183,6 +182,18 @@ export function VentaFichaDetail({
             </div> : <div className="sale-empty-checklist"><EmptyState title="Carpeta sin requisitos" body="No hay requisitos activos configurados. Administración puede agregarlos desde la sección Carpeta de transferencia." /></div>}
           </section>
 
+          <section className="panel sale-buyer-panel">
+            <div className="panel-head"><div><h2>Comprador</h2><p>Quién recibe la moto. El vendedor sigue siendo titular hasta completar la venta.</p></div></div>
+            <div className="sale-buyer-body">
+          <section className="sale-owner-summary"><span>Vendedor actual</span><strong>{ficha.vendedor}</strong></section>
+          <section className="sale-buyer-summary">
+             <span>{sold ? "Comprador final" : cancelled ? "Comprador registrado" : "Comprador prospectivo"}</span>
+            <strong>{ficha.comprador ?? "Sin seleccionar"}</strong>
+             {!sold && !cancelled && can("ventas.comprador") && !transfer && <div className="sale-buyer-picker"><AutocompleteField value={buyerQuery} onChange={(value) => { setBuyerQuery(value); setSelectedBuyer(null); }} onSelect={(buyer) => { setSelectedBuyer(buyer); setBuyerQuery(buyer.label); }} onClear={() => setSelectedBuyer(null)} selected={selectedBuyer} loadOptions={loadClientOptions} minChars={2} placeholder="Buscar cliente" ariaLabel="Buscar comprador prospectivo" /><button className="button secondary" disabled={!selectedBuyer || Boolean(pending)} onClick={() => void saveBuyer()}>Guardar comprador</button></div>}
+          </section>
+            </div>
+          </section>
+
           <section className="panel sale-transfer-panel">
             <div className="panel-head"><div><h2>Transferencia</h2><p>Una única transferencia pertenece a esta ficha de venta.</p></div>{transfer && <StatusBadge status={transfer.finalizadaAt ? "Finalizada" : "En proceso"} />}</div>
              {!transfer ? <div className="sale-transfer-waiting"><ArrowRightLeft size={22} aria-hidden="true" /><div><strong>{cancelledTransfer ? "Transferencia cancelada" : "Transferencia aún no iniciada"}</strong><p>{cancelledTransfer ? `Cancelada ${appointmentDate(cancelledTransfer.canceladaAt)}${cancelledTransfer.canceladaPor ? ` por ${cancelledTransfer.canceladaPor}` : ""}. Seleccioná un comprador para iniciar una nueva gestión.` : "Se habilita cuando haya comprador prospectivo y los ítems obligatorios estén realizados."}</p></div>{can("ventas.transferir") && !cancelled && <button className="button primary" disabled={!canStartTransfer || Boolean(pending)} onClick={() => setConfirmation({ title: cancelledTransfer ? "Reiniciar transferencia" : "Iniciar transferencia", body: `La ficha ${ficha.numero} pasará a Transferencia en proceso. El vendedor seguirá siendo titular hasta completar la venta.`, confirmLabel: cancelledTransfer ? "Reiniciar transferencia" : "Iniciar transferencia", action: () => updateFicha("transfer", `/ventas/${ficha.id}/transferencia`, { method: "POST" }, cancelledTransfer ? "Transferencia reiniciada." : "Transferencia iniciada.") })}>{cancelledTransfer ? "Reiniciar transferencia" : "Iniciar transferencia"}</button>}</div> : <div className="sale-transfer-record">
@@ -192,19 +203,12 @@ export function VentaFichaDetail({
               {sold && <p className="sale-final-audit">Venta finalizada {ficha.finalizadaAt ? `el ${appointmentDate(ficha.finalizadaAt)}` : ""}{ficha.finalizadaPor ? ` por ${ficha.finalizadaPor}` : ""}.</p>}
             </div>}
           </section>
-        </div>
 
-        <aside className="summary sale-summary">
-          <h3>Comprador y cierre</h3>
-          <section className="sale-owner-summary"><span>Vendedor actual</span><strong>{ficha.vendedor}</strong><small>Conserva la titularidad hasta que la venta sea completada.</small></section>
-          <section className="sale-buyer-summary">
-             <span>{sold ? "Comprador final" : cancelled ? "Comprador registrado" : "Comprador prospectivo"}</span>
-            <strong>{ficha.comprador ?? "Sin seleccionar"}</strong>
-             {!sold && !cancelled && can("ventas.comprador") && !transfer && <div className="sale-buyer-picker"><AutocompleteField value={buyerQuery} onChange={(value) => { setBuyerQuery(value); setSelectedBuyer(null); }} onSelect={(buyer) => { setSelectedBuyer(buyer); setBuyerQuery(buyer.label); }} onClear={() => setSelectedBuyer(null)} selected={selectedBuyer} loadOptions={loadClientOptions} minChars={2} placeholder="Buscar cliente" ariaLabel="Buscar comprador prospectivo" /><button className="button secondary" disabled={!selectedBuyer || Boolean(pending)} onClick={() => void saveBuyer()}>Guardar comprador</button></div>}
+          <section className="panel sale-close-panel">
+            <div className="panel-head"><div><h2>Cierre de la venta</h2><p>Se habilita cuando los cuatro puntos estén cumplidos.</p></div></div>
+            <div className="sale-finalization"><ul><li className={ficha.compradorId ? "complete" : ""}>Comprador seleccionado</li><li className={checklistReady ? "complete" : ""}>Carpeta completa</li><li className={appointmentReady ? "complete" : ""}>Turno con fecha, horario y lugar</li><li className={attendanceReady ? "complete" : ""}>Asistencia confirmada</li></ul>{can("ventas.completar") && !sold && !cancelled && <button className="button primary large" disabled={!inTransfer || !ficha.compradorId || !checklistReady || !appointmentReady || !attendanceReady || Boolean(pending)} onClick={() => setConfirmation({ title: "Completar venta", body: `La moto ${ficha.patente} pasará a Vendida y ${ficha.comprador ?? "el comprador"} será su nuevo titular. Esta acción queda auditada.`, confirmLabel: "Completar venta", action: () => updateFicha("complete", `/ventas/${ficha.id}/completar`, { method: "POST" }, "Venta completada.") })}>Completar venta</button>}</div>
           </section>
-            <section className="sale-finalization"><h4>Para completar la venta</h4><ul><li className={ficha.compradorId ? "complete" : ""}>Comprador seleccionado</li><li className={checklistReady ? "complete" : ""}>Carpeta completa</li><li className={appointmentReady ? "complete" : ""}>Turno con fecha, horario y lugar</li><li className={attendanceReady ? "complete" : ""}>Asistencia confirmada</li></ul>{can("ventas.completar") && !sold && !cancelled && <button className="button primary large" disabled={!inTransfer || !ficha.compradorId || !checklistReady || !appointmentReady || !attendanceReady || Boolean(pending)} onClick={() => setConfirmation({ title: "Completar venta", body: `La moto ${ficha.patente} pasará a Vendida y ${ficha.comprador ?? "el comprador"} será su nuevo titular. Esta acción queda auditada.`, confirmLabel: "Completar venta", action: () => updateFicha("complete", `/ventas/${ficha.id}/completar`, { method: "POST" }, "Venta completada.") })}>Completar venta</button>}</section>
-        </aside>
-      </section>
+      </div>
 
       <Dialog open={appointmentOpen} title={transfer?.citaFecha ? "Reprogramar cita de transferencia" : "Programar cita de transferencia"} onClose={() => setAppointmentOpen(false)} dirty={Boolean(appointmentTimeValue || appointmentPlace)}>
         <form className="record-form" onSubmit={(event) => { event.preventDefault(); void saveAppointment(); }}>
