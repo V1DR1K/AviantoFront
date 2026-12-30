@@ -289,3 +289,11 @@ test("keeps the sale ficha workflow, read-only transfer registry, and sale check
   assert.match(types, /"Cancelada"/);
   assert.match(apiContract, /PATCH \/motovehiculos\/\{id\}\/circuito/);
 });
+
+test("lets the user choose whether deleting a ficha keeps its payments", async () => {
+  const { opcionesEliminarFicha, parametrosEliminarFicha } = await import("../lib/ficha-eliminacion.ts");
+  assert.deepEqual(opcionesEliminarFicha.map((option) => option.value), ["conservar", "eliminar"]);
+  assert.equal(parametrosEliminarFicha("conservar"), undefined);
+  assert.equal(parametrosEliminarFicha(undefined), undefined);
+  assert.deepEqual(parametrosEliminarFicha("eliminar"), { conservarPagos: false });
+});

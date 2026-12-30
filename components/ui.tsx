@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import type { ConfirmOption } from "../lib/ficha-eliminacion";
 import { AlertTriangle, Check, CheckCircle2, ChevronDown, Clock3, FileSearch, Info, Search, SlidersHorizontal, X, type LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import type { AutocompleteResponse } from "../lib/types";
@@ -493,6 +494,7 @@ export function ConfirmModal({
   title,
   body,
   confirmLabel,
+  options,
   variant = "danger",
   onConfirm,
   onClose,
@@ -502,19 +504,24 @@ export function ConfirmModal({
   title: string;
   body: string;
   confirmLabel: string;
+  options?: ConfirmOption[];
   variant?: "danger" | "success";
-  onConfirm: () => void | Promise<unknown>;
+  onConfirm: (option?: string) => void | Promise<unknown>;
   onClose: () => void;
   className?: string;
 }) {
   const [modalRef, onModalKeyDown] = useModalFocus(open, onClose);
   const [pending, setPending] = useState(false);
   const titleId = useId();
+  const [selected, setSelected] = useState<string>();
+  const option = selected ?? options?.[0]?.value;
+  // La elección vuelve a la primera opción (la que no borra nada) cada vez que el diálogo se cierra.
+  if (!open && selected !== undefined) setSelected(undefined);
   if (!open || typeof document === "undefined") return null;
   const run = () => {
     if (pending) return;
     setPending(true);
-    void Promise.resolve().then(onConfirm).catch(() => undefined).finally(() => setPending(false));
+    void Promise.resolve().then(() => onConfirm(option)).catch(() => undefined).finally(() => setPending(false));
   };
   return createPortal(
     <div className="modal-backdrop">
@@ -539,6 +546,9 @@ export function ConfirmModal({
         </header>
         <div className="modal-content">
           <p>{body}</p>
+          {options && <fieldset className="confirm-options" aria-label={title} disabled={pending}>
+            {options.map((item) => <label key={item.value}><input type="radio" name={`${titleId}-option`} value={item.value} checked={option === item.value} onChange={() => setSelected(item.value)} /><span><strong>{item.label}</strong><small>{item.description}</small></span></label>)}
+          </fieldset>}
           <div className="modal-actions">
             <button type="button" className="button secondary" onClick={onClose} disabled={pending}>
               Cancelar

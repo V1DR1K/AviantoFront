@@ -18,6 +18,7 @@ import { MotoDetail } from "./moto-detail";
 import { RepuestoDetail, RepuestosView } from "./repuestos-view";
 import { TransferenciasView } from "./transferencias-view";
 import { ConfirmModal, Toast, type Notify, type ToastState } from "./ui";
+import { opcionesEliminarFicha, parametrosEliminarFicha, type ConfirmOption } from "../lib/ficha-eliminacion";
 import { AdminView, SettingsView } from "./admin-view";
 import { TrabajosCatalogoView } from "./trabajos-catalogo-view";
 import type { FichaResponse, VentaFichaResponse } from "../lib/types";
@@ -164,7 +165,8 @@ export function AppController() {
     confirmLabel: string;
     successMessage: string;
     variant?: "danger" | "success";
-    action: () => void | Promise<unknown>;
+    options?: ConfirmOption[];
+    action: (option?: string) => void | Promise<unknown>;
   } | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const lastToast = useRef<{ message: string; tone: ToastState["tone"]; at: number } | null>(null);
@@ -316,7 +318,7 @@ export function AppController() {
   } else if (currentPage === "wiki") {
       content = <WikiView />;
   } else if (currentPage === "orders") {
-       content = <FichasView isAdministrator={session.user.rol === "ADMINISTRACION"} key={refreshKey} onNewOrder={() => navigate("/perfiles")} onSelect={(ficha) => openFicha(ficha, "/fichas")} onOpenMoto={(id) => openMoto(id, "/fichas")} onEdit={(ficha) => navigate(`/fichas/${ficha.id}/editar?returnTo=%2Ffichas`)} onDelete={(ficha) => setConfirmation({ title: "Aviso: baja lógica de ficha", body: `Vas a dar de baja la ficha ${ficha.numero} (${ficha.estado}). Los pagos registrados se conservan. Si la ficha está abierta, la moto vuelve a Disponible. Administración puede dar de baja la ficha sin límite de tiempo. Podés recuperarla desde Perfil → Fichas, con el filtro “Eliminadas”.`, confirmLabel: "Eliminar ficha", successMessage: "Ficha eliminada correctamente.", action: () => api(`/fichas/${ficha.id}`, { method: "DELETE" }).then(() => setRefreshKey((key) => key + 1)) })} notify={notify} />;
+       content = <FichasView isAdministrator={session.user.rol === "ADMINISTRACION"} key={refreshKey} onNewOrder={() => navigate("/perfiles")} onSelect={(ficha) => openFicha(ficha, "/fichas")} onOpenMoto={(id) => openMoto(id, "/fichas")} onEdit={(ficha) => navigate(`/fichas/${ficha.id}/editar?returnTo=%2Ffichas`)} onDelete={(ficha, puedeEliminarPagos) => setConfirmation({ options: puedeEliminarPagos ? opcionesEliminarFicha : undefined, title: "Aviso: baja lógica de ficha", body: `Vas a dar de baja la ficha ${ficha.numero} (${ficha.estado}).${puedeEliminarPagos ? "" : " Los pagos registrados se conservan."} Si la ficha está abierta, la moto vuelve a Disponible. Administración puede dar de baja la ficha sin límite de tiempo. Podés recuperarla desde Perfil → Fichas, con el filtro “Eliminadas”.`, confirmLabel: "Eliminar ficha", successMessage: "Ficha eliminada correctamente.", action: (opcion?: string) => api(`/fichas/${ficha.id}`, { method: "DELETE" }, parametrosEliminarFicha(opcion)).then(() => setRefreshKey((key) => key + 1)) })} notify={notify} />;
   } else if (currentPage === "fichas" && route.fichaId) {
        content = <FichaDetail fichaKey={route.fichaId} isAdministrator={session.user.rol === "ADMINISTRACION"} backLabel={route.returnTo?.startsWith("/motos/") ? "Volver a perfil" : "Volver a fichas"} onBack={() => navigate(route.returnTo || "/fichas")} onConfirm={(request) => setConfirmation(request)} onEdit={() => navigate(`/fichas/${route.fichaId}/editar?returnTo=${encodeURIComponent(route.returnTo || `/fichas/${route.fichaId}`)}`)} onOpenMoto={(id, tab) => openMoto(id, route.returnTo || `/fichas/${route.fichaId}`, tab ?? "fichas")} onOpenRepuesto={(id) => openRepuestoById(id, `/fichas/${route.fichaId}`)} onNewRepuesto={(prefill) => createRepuestoForMoto(prefill, `/fichas/${route.fichaId}`)} notify={notify} />;
   } else if (currentPage === "profile" && route.motoId) {
@@ -364,12 +366,13 @@ export function AppController() {
         confirmLabel={confirmation?.confirmLabel ?? "Confirmar"}
         variant={confirmation?.variant ?? "danger"}
         onClose={() => setConfirmation(null)}
-        onConfirm={() => {
+        options={confirmation?.options}
+        onConfirm={(option) => {
           const pendingConfirmation = confirmation;
           setConfirmation(null);
           if (!pendingConfirmation) return;
            return Promise.resolve()
-             .then(pendingConfirmation.action)
+             .then(() => pendingConfirmation.action(option))
              .then(() => notify(pendingConfirmation.successMessage))
              .catch((reason) => {
                notify(confirmationError(reason), "error");

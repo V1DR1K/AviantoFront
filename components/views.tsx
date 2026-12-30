@@ -3,6 +3,7 @@
 import { plazoFicha } from "../lib/ficha-plazo";
 import { faltantesCarpeta } from "../lib/venta-carpeta";
 import { useEffect, useId, useRef, useState } from "react";
+import { opcionesEliminarFicha, parametrosEliminarFicha, type ConfirmOption } from "../lib/ficha-eliminacion";
 import { usePermission } from "./permissions-context";
 import type { ReactNode } from "react";
 import { ArrowDownUp, ArrowLeft, Check, ChevronDown, Download, Edit3, Eye, ExternalLink, FileDown, FileText, Filter, ListChecks, MoreHorizontal, Plus, Trash2, Undo2, X } from "lucide-react";
@@ -318,7 +319,7 @@ export function FichasView({
   onSelect: (ficha: FichaResponse) => void;
   onOpenMoto: (id: string) => void;
   onEdit: (ficha: FichaResponse) => void;
-  onDelete: (ficha: FichaResponse) => void;
+  onDelete: (ficha: FichaResponse, puedeEliminarPagos: boolean) => void;
   notify: Notify;
 }) {
   const can = usePermission();
@@ -453,7 +454,7 @@ export function FichasView({
               {can("fichas.editar") && <button type="button" className={`text-button secondary${editUnavailableReason ? " action-unavailable" : ""}`} onClick={() => editUnavailableReason
                 ? setActionNotice({ title: "Editar ficha", reason: editUnavailableReason, nextStep: "Abrí la ficha para consultar el estado y las acciones que siguen disponibles.", actionLabel: "Abrir ficha", onAction: () => onSelect(ficha) })
                 : onEdit(ficha)} aria-label={`Editar ficha ${ficha.numero}`}><Edit3 size={17} />Editar</button>}
-              <button type="button" className={`text-button danger-action${motivoNoEliminar(ficha, isAdministrator, can) ? " action-unavailable" : ""}`} onClick={() => { const aviso = motivoNoEliminar(ficha, isAdministrator, can); if (aviso) setActionNotice(aviso); else onDelete(ficha); }} aria-label={`Eliminar ficha ${ficha.numero}`}><Trash2 size={17} />Eliminar</button>
+              <button type="button" className={`text-button danger-action${motivoNoEliminar(ficha, isAdministrator, can) ? " action-unavailable" : ""}`} onClick={() => { const aviso = motivoNoEliminar(ficha, isAdministrator, can); if (aviso) setActionNotice(aviso); else onDelete(ficha, can("pagos.anular") && can("pedidos.eliminar")); }} aria-label={`Eliminar ficha ${ficha.numero}`}><Trash2 size={17} />Eliminar</button>
             </> };
           })} />
         ) : (
@@ -560,7 +561,7 @@ export function FichaDetail({
   isAdministrator: boolean;
   onBack: () => void;
   backLabel?: string;
-  onConfirm: (request: { title: string; body: string; confirmLabel: string; successMessage: string; variant?: "danger" | "success"; action: () => void | Promise<void> }) => void;
+  onConfirm: (request: { title: string; body: string; confirmLabel: string; successMessage: string; variant?: "danger" | "success"; options?: ConfirmOption[]; action: (option?: string) => void | Promise<void> }) => void;
   onEdit: () => void;
   onOpenMoto: (motoId: string, tab?: "services" | "fichas") => void;
   onOpenRepuesto: (repuestoId: string) => void;
@@ -864,7 +865,8 @@ export function FichaDetail({
   bottomActions.push({ key: "eliminar", label: "Eliminar ficha", className: motivoNoEliminar(ficha, isAdministrator, can) ? "danger action-unavailable" : "danger", onClick: () => {
     const aviso = motivoNoEliminar(ficha, isAdministrator, can);
     if (aviso) return setActionNotice(aviso);
-    onConfirm({ title: "Eliminar ficha cargada por error", body: `Vas a dar de baja la ficha ${ficha.numero} (${current}). Los pagos registrados se conservan.${current !== "Entregada" && current !== "Cancelada" ? " La moto volverá a Disponible." : ""} Podés recuperarla desde Perfil → Fichas.`, confirmLabel: "Eliminar ficha", successMessage: "Ficha eliminada correctamente.", action: () => api(`/fichas/${ficha.id}`, { method: "DELETE" }).then(onBack) });
+    const puedeEliminarPagos = can("pagos.anular") && can("pedidos.eliminar");
+    onConfirm({ title: "Eliminar ficha cargada por error", body: `Vas a dar de baja la ficha ${ficha.numero} (${current}).${puedeEliminarPagos ? "" : " Los pagos registrados se conservan."}${current !== "Entregada" && current !== "Cancelada" ? " La moto volverá a Disponible." : ""} Podés recuperarla desde Perfil → Fichas.`, confirmLabel: "Eliminar ficha", successMessage: "Ficha eliminada correctamente.", options: puedeEliminarPagos ? opcionesEliminarFicha : undefined, action: (opcion) => api(`/fichas/${ficha.id}`, { method: "DELETE" }, parametrosEliminarFicha(opcion)).then(onBack) });
   } });
   const retentionNote = isAdministrator ? "Administración puede editar y eliminar sin límite de tiempo." : current !== "Entregada" ? "El plazo de 15 días para editar o eliminar empieza al marcar la entrega." : editBlockReason ?? (ficha.fechaCierre && `Podés editar o eliminar con el permiso correspondiente hasta el ${new Date(ficha.fechaCierre).toLocaleString("es-AR")}.`);
   return (
