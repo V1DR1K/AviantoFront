@@ -569,7 +569,6 @@ export function MotoDetail({
     ...(can("motos.editar") ? [{ label: profileEditorLoading ? "Cargando…" : "Editar perfil", icon: <Pencil size={18} aria-hidden="true" />, kind: "edit" as const, onClick: () => void openProfileEditor(), disabled: profileEditorLoading, busy: profileEditorLoading }] : []),
     ...(!moto.ingresada && can("motos.ingresar_taller") ? [{ label: "Ingresar moto", icon: <LogIn size={20} aria-hidden="true" />, kind: "create" as const, onClick: () => onIntake(moto.patente) }] : []),
     ...(moto.ingresada && moto.seccion === "Venta" ? [{ label: "Abrir ficha de venta", icon: <FileText size={20} aria-hidden="true" />, kind: "view" as const, onClick: () => saleFicha ? onOpenSale(saleFicha.id) : setTab("venta") }] : []),
-    ...(moto.ingresada && moto.seccion === "Taller" ? [{ label: "Abrir ficha taller", icon: <FileText size={20} aria-hidden="true" />, kind: "view" as const, onClick: () => setTab("fichas") }] : []),
     ...(moto.ingresada && moto.seccion && can("motos.circuito") ? [{ label: moto.seccion === "Venta" ? "Pasar a taller" : "Pasar a ventas", icon: <ArrowRightLeft size={20} aria-hidden="true" />, kind: "settings" as const, onClick: openCircuitChange }] : []),
     { label: "Sacar del Taller", icon: <Undo2 size={20} aria-hidden="true" />, kind: "delete" as const, className: motivoNoSacar(moto, can) ? "action-unavailable" : undefined, onClick: () => { const aviso = motivoNoSacar(moto, can); if (aviso) setActionNotice(aviso); else setIntakeToRemove(moto); } },
   ];
