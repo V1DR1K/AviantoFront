@@ -171,7 +171,7 @@ function Records({ resource, notify, onOpenVehicle, onOpenServices }: { resource
 function RecordDetail({ open, title, record, canEdit, canComplete, onClose, onEdit, onComplete }: { open: boolean; title: string; record: DataRow | null; canEdit: boolean; canComplete: boolean; onClose: () => void; onEdit: () => void; onComplete: () => void }) {
   const labels: Record<string, string> = { nombre: "Nombre", documento: "Documento", telefono: "Teléfono", email: "Email", direccion: "Dirección", descripcion: "Descripción", categorias: "Categorías", obligatorio: "Obligatorio", orden: "Orden", observaciones: "Observaciones", motos: "Motos", fichas: "Fichas", estado: "Estado" };
   return <Dialog open={open} title={`Ficha de ${title}`} onClose={onClose}>
-    <dl className="record-detail">{Object.entries(labels).filter(([key]) => record && key in record).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{key === "obligatorio" ? record?.[key] === "true" ? "Sí" : "No" : String(record?.[key] ?? "—") || "—"}</dd></div>)}</dl>
+    <dl className="record-detail">{Object.entries(labels).filter(([key]) => record && key in record).map(([key, label]) => <div key={key}><dt>{label}</dt><dd className="multiline">{key === "obligatorio" ? record?.[key] === "true" ? "Sí" : "No" : String(record?.[key] ?? "—") || "—"}</dd></div>)}</dl>
     <div className="modal-actions"><button className="button secondary" onClick={onClose}>Cerrar</button>{canComplete && <button className="button secondary" onClick={onComplete}>Completar datos</button>}{canEdit && <button className="button primary" onClick={onEdit}>Editar</button>}</div>
   </Dialog>;
 }

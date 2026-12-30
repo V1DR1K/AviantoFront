@@ -941,7 +941,7 @@ export function FichaDetail({
               <FichaTotalBar label="Total" value={fichaTotalText(ficha)} />
               <details className="ficha-disclosure">
                 <summary><span>Observaciones</span><ChevronDown size={18} aria-hidden="true" /></summary>
-                <p>{ficha.observaciones?.trim() || "Sin observaciones registradas."}</p>
+                <p className="multiline">{ficha.observaciones?.trim() || "Sin observaciones registradas."}</p>
               </details>
               <OrderPhotos photos={ficha.fotos} onChange={() => void load()} />
             </div>
@@ -971,7 +971,7 @@ export function FichaDetail({
                   <div className="summary-order-items" role="table" aria-label={`Artículos del pedido ${pedido.numero}`}>
                     {pedido.items.map((item) => <div key={item.id} className={item.estado === "Cancelado" ? "cancelled" : ""} role="row"><span role="cell">{item.descripcion} · {Number(item.cantidad)} u.</span><span role="cell"><StatusBadge status={item.estado} /></span><strong role="cell">{money(item.subtotalVenta)}</strong></div>)}
                   </div>
-                  {pedido.observaciones && <small>{pedido.observaciones}</small>}
+                  {pedido.observaciones && <small className="multiline">{pedido.observaciones}</small>}
                   <div className="summary-work-total"><span>Total pedido</span><strong>{pedido.estado === "Cancelado" ? "—" : money(pedido.totalVenta)}</strong></div>
                   {pedido.estado !== "Cancelado" && <div className="summary-payment-amounts"><span>Cobrado <strong>{paymentAmount(pedido.montoCobrado)}</strong></span><span>Saldo <strong>{paymentAmount(pedido.saldoPendiente)}</strong></span></div>}
                 </article>
@@ -1017,7 +1017,7 @@ export function FichaDetail({
                 <div><dt>Teléfono</dt><dd>{clientInfo.telefono || "Sin completar"}</dd></div>
                 <div><dt>Email</dt><dd>{clientInfo.email || "Sin completar"}</dd></div>
                 <div><dt>Dirección</dt><dd>{clientInfo.direccion || "Sin completar"}</dd></div>
-                <div><dt>Observaciones</dt><dd>{clientInfo.observaciones || "Sin completar"}</dd></div>
+                <div><dt>Observaciones</dt><dd className="multiline">{clientInfo.observaciones || "Sin completar"}</dd></div>
               </dl> : <p className="summary-empty">Todavía no hay datos de cliente cargados.</p>}
             </div>
           </AviantoPanel>
@@ -1053,7 +1053,7 @@ export function FichaDetail({
                         <span>{control.categorias}{control.obligatorio ? " · Obligatorio" : ""}</span>
                         <StatusBadge status={control.estado} />
                         {control.estado === "No aplica" && <small>No aplica</small>}
-                        {control.observacion?.trim() ? <p className="revision-control-observation">{control.observacion}</p> : null}
+                        {control.observacion?.trim() ? <p className="revision-control-observation multiline">{control.observacion}</p> : null}
                       </div>
                       <button type="button" className="revision-note-trigger" onClick={() => openRevisionNote(control)}>{control.observacion ? "Editar observación" : "Agregar observación"}</button>
                     </div>
@@ -1069,7 +1069,7 @@ export function FichaDetail({
         <form className="record-form" onSubmit={(event) => { event.preventDefault(); void saveService(); }}>
         <label>Kilometraje<input type="text" inputMode="numeric" value={integerInput(serviceKm)} onChange={(event) => setServiceKm(event.target.value)} required /></label>
           <label>Fecha<input type="date" value={serviceDate} onChange={(event) => setServiceDate(event.target.value)} /></label>
-          <label>Observación<input type="text" value={serviceNotes} onChange={(event) => setServiceNotes(event.target.value)} placeholder="Ej: cambio de aceite y filtros" /></label>
+          <label>Observación<textarea value={serviceNotes} onChange={(event) => setServiceNotes(event.target.value)} placeholder="Ej: cambio de aceite y filtros" /></label>
           <div className="modal-actions"><button type="button" className="button secondary" onClick={() => setServiceOpen(false)}>Cancelar</button>{can("services.registrar") && <button className="button primary" disabled={serviceSaving}>{serviceSaving ? "Guardando..." : "Guardar"}</button>}</div>
         </form>
       </Dialog>

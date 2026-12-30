@@ -5522,3 +5522,12 @@ input:focus,
   outline: 3px solid var(--brand-white);
   outline-offset: 2px;
 }
+
+/* Textos cargados en un textarea: se muestran con los mismos saltos de línea. */
+.multiline,
+.work-observation,
+.order-form .line-observation-preview.multiline,
+.avianto-record-list .avianto-vehicle-field.is-wide dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
