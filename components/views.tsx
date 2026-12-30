@@ -805,7 +805,8 @@ export function FichaDetail({
   const saldoPendientePresupuesto = ficha.saldoPendiente + repuestosActivos.reduce((sum, pedido) => sum + pedido.saldoPendiente, 0);
   const trabajosPendientes = ficha.trabajos.some((item) => item.estadoTrabajo !== "Realizado" && item.estadoTrabajo !== "Cancelado");
   const trabajosParaMarcar = ficha.trabajos.filter((item) => item.estadoTrabajo === "Pendiente");
-  const entregaConSaldoPendiente = saldoPendientePresupuesto > 0;
+  const saldoPendienteUsd = ficha.saldoPendienteUsd ?? 0;
+  const entregaConSaldoPendiente = saldoPendientePresupuesto > 0 || saldoPendienteUsd > 0;
   const saveService = async () => {
     if (!serviceKm) return notify("Ingresá el kilometraje del service.", "error");
     if (serviceSaving) return;
@@ -848,7 +849,7 @@ export function FichaDetail({
   else if (current === "En revisión")
     pushAction({ key: "aprobar", label: "Aprobar revisión", className: "primary", onClick: openDelivery });
   else if (current === "Terminada")
-    pushAction({ key: "entregar", label: "Entregar moto", className: "primary", onClick: () => onConfirm({ title: entregaConSaldoPendiente ? "Entregar moto con saldo pendiente" : "Entregar moto", body: entregaConSaldoPendiente ? `La moto se entregará con un saldo pendiente de ${paymentAmount(saldoPendientePresupuesto)} entre la ficha y los repuestos activos. Podés registrar pagos después de la entrega.` : "La moto quedará entregada al cliente y se cerrará el circuito de Taller.", confirmLabel: entregaConSaldoPendiente ? "Entregar con saldo pendiente" : "Entregar moto", successMessage: entregaConSaldoPendiente ? "Moto entregada con saldo pendiente." : "Moto entregada al cliente.", variant: entregaConSaldoPendiente ? "danger" : "success", action: () => api<FichaResponse>(`/fichas/${ficha.id}/entregar`, { method: "POST" }).then(setFicha) }) });
+    pushAction({ key: "entregar", label: "Entregar moto", className: "primary", onClick: () => onConfirm({ title: entregaConSaldoPendiente ? "Entregar moto con saldo pendiente" : "Entregar moto", body: entregaConSaldoPendiente ? `La moto se entregará con un saldo pendiente de ${[saldoPendientePresupuesto > 0 ? paymentAmount(saldoPendientePresupuesto) : "", saldoPendienteUsd > 0 ? foreignMoney(saldoPendienteUsd) : ""].filter(Boolean).join(" y ")} entre la ficha y los repuestos activos. Podés registrar pagos después de la entrega.` : "La moto quedará entregada al cliente y se cerrará el circuito de Taller.", confirmLabel: entregaConSaldoPendiente ? "Entregar con saldo pendiente" : "Entregar moto", successMessage: entregaConSaldoPendiente ? "Moto entregada con saldo pendiente." : "Moto entregada al cliente.", variant: entregaConSaldoPendiente ? "danger" : "success", action: () => api<FichaResponse>(`/fichas/${ficha.id}/entregar`, { method: "POST" }).then(setFicha) }) });
    else if (current === "Entregada")
      pushAction({ key: "service", label: "Registrar service", className: "primary", onClick: () => { setServiceKm(ficha.kilometrajeIngreso != null ? String(ficha.kilometrajeIngreso) : ""); setServiceDate(todayInAr()); setServiceOpen(true); } });
    if (current === "En proceso" || current === "En revisión")
@@ -1023,6 +1024,7 @@ export function FichaDetail({
           </AviantoPanel>
         </section>}
 
+        {ficha.cobroEnPesos && totalesPorMoneda && <p className="payment-notice">Esta ficha ya tenía pagos en pesos antes de separar los saldos, por eso se sigue cobrando entera en pesos.</p>}
         <PaymentLedger
           resource="fichas"
           documentId={ficha.id}
@@ -1031,6 +1033,9 @@ export function FichaDetail({
           total={ficha.total}
           montoCobrado={ficha.montoCobrado}
           saldoPendiente={ficha.saldoPendiente}
+          totalUsd={ficha.totalUsd}
+          montoCobradoUsd={ficha.montoCobradoUsd}
+          saldoPendienteUsd={ficha.saldoPendienteUsd}
           onDocumentChange={load}
           notify={notify}
           presentation="ficha"
@@ -1108,6 +1113,8 @@ const monthLabel = (mes: string) => {
   return new Date(year, month - 1, 1).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
 };
 const monthSales = (month: BillingMonthResponse) => month.fichasTotal + month.repuestosVenta + month.accesoriosVenta + month.pedidosSinFichaVenta;
+// Los dólares se informan aparte: nunca se suman a los pesos.
+const monthSalesUsd = (month: BillingMonthResponse) => month.fichasTotalUsd ?? 0;
 
 export function ReportsView({ notify }: { notify: Notify }) {
   const [months, setMonths] = useState<BillingMonthResponse[] | null>(null);
@@ -1125,9 +1132,11 @@ export function ReportsView({ notify }: { notify: Notify }) {
     facturacion: sum.facturacion + monthSales(month),
     costo: sum.costo + month.repuestosCosto + month.accesoriosCosto + month.pedidosSinFichaCosto,
     ganancia: sum.ganancia + month.repuestosGanancia + month.accesoriosGanancia + month.pedidosSinFichaVenta - month.pedidosSinFichaCosto,
-  }), { facturacion: 0, costo: 0, ganancia: 0 });
+    dolares: sum.dolares + monthSalesUsd(month),
+  }), { facturacion: 0, costo: 0, ganancia: 0, dolares: 0 });
   const fieldsFor = (month: BillingMonthResponse) => [
     ...(visible.fichas ? [{ label: "Fichas", value: money(month.fichasTotal) }] : []),
+    ...(visible.fichas && monthSalesUsd(month) > 0 ? [{ label: "Fichas en dólares", value: foreignMoney(monthSalesUsd(month)) }] : []),
     ...(visible.repuestos ? [
       { label: "Repuestos · costo", value: money(month.repuestosCosto) },
       { label: "Repuestos · precio final", value: money(month.repuestosVenta) },
@@ -1143,12 +1152,14 @@ export function ReportsView({ notify }: { notify: Notify }) {
       { label: "Sin ficha · precio final", value: money(month.pedidosSinFichaVenta) },
     ] : []),
     { label: "Facturación del mes", value: money(monthSales(month)), wide: true },
+    ...(monthSalesUsd(month) > 0 ? [{ label: "Facturación del mes en dólares", value: foreignMoney(monthSalesUsd(month)), wide: true }] : []),
   ];
   return <AviantoPage className="reports-page">
     <AviantoPageHeader title="Reportes" description="Facturación por mes, gasto y ganancia en repuestos, con total general." />
     {loadError ? <EmptyState title="No se pudieron cargar los reportes" body={loadError} action={<button className="button secondary" onClick={() => setReloadKey((key) => key + 1)}>Reintentar</button>} /> : !months ? <LoadingState label="Cargando reportes..." /> : <>
       <div className="metrics avianto-metrics">
         <Metric label="Facturación total" value={money(totals.facturacion)} tone="blue" detail="Fichas, repuestos y accesorios a precio final" />
+        {totals.dolares > 0 && <Metric label="Facturación en dólares" value={foreignMoney(totals.dolares)} tone="blue" detail="Trabajos presupuestados en dólares" />}
         <Metric label="Gasto en repuestos" value={money(totals.costo)} tone="blue" detail="Precio de costo de todos los pedidos" />
         <Metric label="Ganancia en repuestos" value={money(totals.ganancia)} tone="green" detail={`Recargo del ${GANANCIA_REPUESTOS_PCT}% sobre el costo`} />
       </div>

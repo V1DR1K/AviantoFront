@@ -890,7 +890,7 @@ export function FichaForm({
             {exchangeRatesLoading && <p className="summary-empty" role="status">Consultando cotizaciones…</p>}
             {exchangeRateError && <div className="exchange-rate-error" role="alert"><span>{exchangeRateError}</span><button type="button" className="text-button" onClick={refreshExchangeRates}>Reintentar</button></div>}
             {selectedRate && <p className="exchange-rate-caption">Venta {foreignMoney(selectedRate.venta, "ARS")} por USD · {selectedRate.fuente} · actualizado {new Date(selectedRate.fechaActualizacion).toLocaleString("es-AR")}</p>}
-            <p className="exchange-rate-caption">El presupuesto muestra pesos y dólares por separado. La cotización solo se usa para los cobros, que se registran en pesos.</p>
+            <p className="exchange-rate-caption">Los dólares se presupuestan y se cobran en dólares. La cotización queda guardada como referencia y reparte el descuento global entre las dos monedas.</p>
           </section>
           <section className="summary-group">
             <h3>Trabajos y servicios</h3>

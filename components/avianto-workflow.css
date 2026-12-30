@@ -1057,3 +1057,6 @@
 .budget-currency-totals > div strong { margin-left: auto; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .budget-currency-totals > .ficha-summary-total + .ficha-summary-total { margin-top: 0; padding-top: var(--space-2); }
 .budget-currency-account h4 { margin: var(--space-2) 0 0; color: var(--brand-blue); font-size: var(--text-sm); }
+
+.payment-account + .payment-account { margin-top: var(--space-3); }
+.payment-account h3 { margin: 0 0 var(--space-2); color: var(--brand-blue); font-size: var(--text-sm); }
