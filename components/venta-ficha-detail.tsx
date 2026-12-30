@@ -20,11 +20,13 @@ const loadClientOptions = (query: string, signal: AbortSignal) => api<Autocomple
 export function VentaFichaDetail({
   fichaKey,
   onBack,
+  backLabel = "Volver a ventas",
   onOpenMoto,
   notify,
 }: {
   fichaKey: string;
   onBack: () => void;
+  backLabel?: string;
   onOpenMoto: (id: string) => void;
   notify: Notify;
 }) {
@@ -92,7 +94,7 @@ export function VentaFichaDetail({
   };
 
   if (!ficha) {
-    return <AviantoPage className="sale-detail-state-page"><AviantoPageHeader title="Ficha de venta" description="Seguimiento de comprador, requisitos y transferencia." actions={<button className="button secondary" onClick={onBack}>Volver a ventas</button>} />{error ? <EmptyState title="No se pudo cargar la ficha de venta" body="Revisá la notificación y volvé a intentar." action={<button className="button secondary" onClick={() => void load()}>Reintentar</button>} /> : <div className="table-loading" role="status">Cargando ficha de venta...</div>}</AviantoPage>;
+    return <AviantoPage className="sale-detail-state-page"><AviantoPageHeader title="Ficha de venta" description="Seguimiento de comprador, requisitos y transferencia." actions={<button className="button secondary" onClick={onBack}>{backLabel}</button>} />{error ? <EmptyState title="No se pudo cargar la ficha de venta" body="Revisá la notificación y volvé a intentar." action={<button className="button secondary" onClick={() => void load()}>Reintentar</button>} /> : <div className="table-loading" role="status">Cargando ficha de venta...</div>}</AviantoPage>;
   }
 
   const sold = ficha.estado === "Vendida";
@@ -146,7 +148,7 @@ export function VentaFichaDetail({
 
   return (
     <AviantoPage className="venta-ficha-page">
-      <AviantoRecordHero eyebrow={ficha.numero} title={ficha.patente} subtitle={`${ficha.moto} · Vendedor actual: ${ficha.vendedor}`} status={<StatusBadge status={ficha.estado} />} actions={<button className="button secondary compact" onClick={() => onOpenMoto(ficha.motoId)}>Ver perfil de moto</button>} onBack={onBack} backLabel="Volver a ventas" />
+      <AviantoRecordHero eyebrow={ficha.numero} title={ficha.patente} subtitle={`${ficha.moto} · Vendedor actual: ${ficha.vendedor}`} status={<StatusBadge status={ficha.estado} />} actions={<button className="button secondary compact" onClick={() => onOpenMoto(ficha.motoId)}>Ver perfil de moto</button>} onBack={onBack} backLabel={backLabel} />
 
       <ol className="flow-steps sale-flow" aria-label="Etapas de la carpeta de transferencia">
         {steps.map((step, index) => <li key={step} className={`flow-step${index < currentStep ? " done" : ""}${index === currentStep ? " current" : ""}`}><span>{index < currentStep ? "✓" : index + 1}</span><strong>{step}</strong></li>)}

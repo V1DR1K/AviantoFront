@@ -147,6 +147,7 @@ export function MotoDetail({
   id,
   initialTab,
   onBack,
+  backLabel = "Volver a perfiles",
   onOpenFicha,
   onOpenSale,
   onOpenRepuesto,
@@ -158,6 +159,7 @@ export function MotoDetail({
   id: string;
   initialTab?: "general" | "client" | "services" | "fichas" | "repuestos" | "venta";
   onBack: () => void;
+  backLabel?: string;
   onOpenFicha: (ficha: FichaResponse) => void;
   onOpenSale: (id: string) => void;
   onOpenRepuesto: (repuesto: RepuestoResponse) => void;
@@ -578,7 +580,7 @@ export function MotoDetail({
     <div className="page avianto-detail-page">
       <header className="moto-profile-hero">
         <div className="moto-profile-toolbar">
-          <button type="button" className="moto-profile-back" onClick={onBack}><span aria-hidden="true">←</span> Volver a perfiles</button>
+          <button type="button" className="moto-profile-back" onClick={onBack}><span aria-hidden="true">←</span> {backLabel}</button>
           <ProfileSectionActions title="perfil" actions={toolbarActions} toolbar />
         </div>
         <div className="moto-profile-hero-inner">
@@ -678,8 +680,7 @@ export function MotoDetail({
             </div>
             <div className="moto-service-notes"><strong>Observaciones ↓</strong><p className="multiline">{latestService?.observaciones || moto.serviceObservaciones || "Sin observaciones."}</p></div>
           </div>
-          <h3 className="moto-section-title moto-history-title">Historial</h3>
-          <div className="moto-service-filters"><FilterBar activeCount={(serviceDesde ? 1 : 0) + (serviceHasta ? 1 : 0) + (serviceSort !== "fecha" ? 1 : 0)}>
+          <div className="moto-service-filters"><FilterBar primary={<h3 className="moto-section-title moto-history-title">Historial</h3>} activeCount={(serviceDesde ? 1 : 0) + (serviceHasta ? 1 : 0) + (serviceSort !== "fecha" ? 1 : 0)}>
              <label><span className="date-label">Desde</span><input type="date" value={serviceDesde} onChange={(event) => { setServiceDesde(event.target.value); setServicePage(1); }} /></label>
              <label><span className="date-label">Hasta</span><input type="date" value={serviceHasta} onChange={(event) => { setServiceHasta(event.target.value); setServicePage(1); }} /></label>
               <SelectField value={serviceSort} onChange={(value) => { setServiceSort(value); setServicePage(1); }} options={[{ value: "fecha", label: "Fecha" }, { value: "kilometraje", label: "Kilometraje" }]} icon={Filter} ariaLabel="Ordenar services por" />
@@ -707,8 +708,7 @@ export function MotoDetail({
                <VehicleField label="Pago" value={<StatusBadge status={openFicha.estadoPago} />} />
              </div>
            </article>}
-           <header className="ficha-profile-history-heading"><h2>Historial de fichas</h2></header>
-           <FilterBar activeCount={(fichaDesde ? 1 : 0) + (fichaHasta ? 1 : 0) + (fichaEstado ? 1 : 0) + (fichaPago ? 1 : 0) + (fichaSort !== "fechaIngreso" ? 1 : 0)}>
+           <FilterBar primary={<h3 className="moto-section-title moto-history-title">Historial de fichas</h3>} activeCount={(fichaDesde ? 1 : 0) + (fichaHasta ? 1 : 0) + (fichaEstado ? 1 : 0) + (fichaPago ? 1 : 0) + (fichaSort !== "fechaIngreso" ? 1 : 0)}>
              <label><span className="date-label">Desde</span><input type="date" value={fichaDesde} onChange={(event) => { setFichaDesde(event.target.value); setFichaPage(1); }} /></label>
              <label><span className="date-label">Hasta</span><input type="date" value={fichaHasta} onChange={(event) => { setFichaHasta(event.target.value); setFichaPage(1); }} /></label>
               <SelectField value={fichaEstado} onChange={(value) => { setFichaEstado(value); setFichaPage(1); }} options={fichaStates.filter((option) => option !== "Eliminadas" || can("fichas.eliminar")).map((option) => ({ value: option, label: option }))} placeholder="Todos los estados" icon={Filter} ariaLabel="Filtrar fichas por estado" />
