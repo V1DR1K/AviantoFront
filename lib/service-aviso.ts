@@ -5,7 +5,6 @@ export const serviceDue = (row: NextServiceResponse) => row.atrasadoKm || row.at
 
 const ANCHO = 1080;
 const ALTO = 1350;
-const WHATSAPP = "341 263-9357";
 
 const cargarImagen = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => {
   const image = new Image();
@@ -55,7 +54,7 @@ export async function descargarAvisoService(row: NextServiceResponse) {
   context.fillRect(0, 0, ANCHO, ALTO);
   context.fillStyle = azul;
   context.fillRect(0, 0, ANCHO, 270);
-  context.fillRect(0, ALTO - 130, ANCHO, 130);
+  context.fillRect(0, ALTO - 40, ANCHO, 40);
   context.fillStyle = rojo;
   context.fillRect(0, 270, ANCHO, 14);
   context.drawImage(logo, (ANCHO - 520) / 2, 270 / 2 - (520 * logo.height) / logo.width / 2, 520, (520 * logo.height) / logo.width);
@@ -96,10 +95,9 @@ export async function descargarAvisoService(row: NextServiceResponse) {
   context.roundRect(70, arriba, ANCHO - 140, y - arriba - 30, 24);
   context.stroke();
 
-  y += 60;
+  // El saludo final queda centrado en el espacio libre hasta el pie.
+  y = Math.max(y + 60, (y + ALTO - 40) / 2);
   escribir("¡Te esperamos!", 700, 68, rojo, 1);
-  y = ALTO - 52;
-  escribir(`Turnos por WhatsApp: ${WHATSAPP}`, 700, 36, color("--brand-white"), 1);
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
   if (!blob) throw new Error("No se pudo generar la imagen del aviso.");

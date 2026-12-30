@@ -994,6 +994,8 @@ export function FichaDetail({
           </AviantoPanel>
         </section>
 
+        {/* En escritorio es la columna derecha; en celular no genera caja y las secciones siguen en fila. */}
+        <div className="ficha-side-column">
         <section className="ficha-design-section ficha-budget-section" aria-label="Presupuesto">
           <AviantoPanelHeader title="Presupuesto" />
           <AviantoPanel className="ficha-design-card ficha-budget-card">
@@ -1016,10 +1018,9 @@ export function FichaDetail({
           </AviantoPanel>
         </section>
 
-        {canCompleteClientData && <section className="ficha-design-section" aria-label="Datos del cliente">
+        {canCompleteClientData && <section className="ficha-design-section ficha-client-section" aria-label="Datos del cliente">
           <AviantoPanelHeader
             title="Datos del cliente"
-            description="Información personal y de contacto asociada a esta ficha."
             actions={clientInfo ? <button type="button" className="button secondary" disabled={clientInfoLoading} onClick={openClientDataEditor}>{clientInfo.documento && clientInfo.direccion && clientInfo.telefono ? "Editar datos" : "Completar datos"}</button> : undefined}
           />
           <AviantoPanel className="ficha-design-card client-data-panel">
@@ -1052,6 +1053,7 @@ export function FichaDetail({
           notify={notify}
           presentation="ficha"
         />
+        </div>
 
         {ficha.estado === "En revisión" && revision && (
           <section className="ficha-design-section" aria-label="Revisión de la ficha">

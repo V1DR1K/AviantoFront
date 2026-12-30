@@ -769,7 +769,6 @@
   .ficha-flow-sections > .ficha-design-section[aria-label="Detalle de ficha"] { grid-area: detail; }
   .ficha-flow-sections > .ficha-design-section[aria-label="Detalle de pedidos"] { grid-area: orders; }
   .ficha-flow-sections > .ficha-design-section[aria-label="Revisión de la ficha"] { grid-area: review; }
-  .ficha-flow-sections > .ficha-payment-ledger { grid-area: pay; position: sticky; top: 96px; }
   .ficha-flow-sections > .ficha-footer-actions { grid-area: foot; }
   .ficha-detail-page .ficha-payment-ledger .payment-balance { grid-template-columns: minmax(0, 1fr); }
   .ficha-detail-page .ficha-payment-ledger .payment-balance > div { border-radius: var(--radius-field); }
@@ -814,10 +813,11 @@
 .ficha-detail-page .ficha-more-trigger { width: 48px; height: 48px; padding: 0; }
 
 .ficha-detail-page .ficha-flow-sections { gap: 36px; width: 100%; max-width: none; }
-.ficha-detail-page .ficha-flow-sections > section { grid-column: 1; min-width: 0; }
+.ficha-detail-page .ficha-flow-sections .ficha-design-section { grid-column: 1; min-width: 0; }
+.ficha-side-column { display: contents; }
 
 .ficha-flow-sections { counter-reset: ficha-section; }
-.ficha-detail-page .ficha-flow-sections > section > .avianto-panel-header {
+.ficha-detail-page .ficha-flow-sections .ficha-design-section > .avianto-panel-header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -829,8 +829,8 @@
   background: transparent;
   color: var(--brand-blue);
 }
-.ficha-detail-page .ficha-flow-sections > section > .avianto-panel-header > div:first-child { display: flex; align-items: baseline; justify-content: flex-start; flex: 1 1 auto; gap: 10px; min-width: 0; }
-.ficha-detail-page .ficha-flow-sections > section > .avianto-panel-header h2 {
+.ficha-detail-page .ficha-flow-sections .ficha-design-section > .avianto-panel-header > div:first-child { display: flex; align-items: baseline; justify-content: flex-start; flex: 1 1 auto; gap: 10px; min-width: 0; }
+.ficha-detail-page .ficha-flow-sections .ficha-design-section > .avianto-panel-header h2 {
   width: auto;
   max-width: none;
   margin: 0;
@@ -845,7 +845,7 @@
   text-align: left;
   text-transform: uppercase;
 }
-.ficha-detail-page .ficha-flow-sections > section > .avianto-panel-header h2::before {
+.ficha-detail-page .ficha-flow-sections .ficha-design-section > .avianto-panel-header h2::before {
   content: counter(ficha-section, decimal-leading-zero);
   counter-increment: ficha-section;
   margin-right: 10px;
@@ -854,7 +854,7 @@
   letter-spacing: 0.08em;
   vertical-align: middle;
 }
-.ficha-detail-page .ficha-flow-sections > section > .avianto-panel-header .avianto-panel-header-actions { display: flex; align-items: center; gap: 8px; }
+.ficha-detail-page .ficha-flow-sections .ficha-design-section > .avianto-panel-header .avianto-panel-header-actions { display: flex; align-items: center; gap: 8px; }
 
 .ficha-budget-card.avianto-panel { min-width: 0; }
 .ficha-budget-total {
@@ -879,8 +879,11 @@
 
 @media (min-width: 1200px) {
   .ficha-detail-page .ficha-flow-sections { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; column-gap: 32px; }
-  .ficha-detail-page .ficha-flow-sections > .ficha-budget-section { grid-column: 2; grid-row: 1; }
-  .ficha-detail-page .ficha-flow-sections > .ficha-payment-ledger { grid-column: 2; grid-row: 2; position: sticky; top: 20px; }
+  /* Presupuesto, datos del cliente y pagos apilados a la derecha, sin depender del alto de la columna izquierda. */
+  .ficha-detail-page .ficha-side-column { display: flex; flex-direction: column; gap: 36px; grid-column: 2; grid-row: 1 / span 4; min-width: 0; }
+  .ficha-detail-page .ficha-client-section .client-data-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ficha-detail-page .ficha-client-section .client-data-grid > div { padding: 7px 14px; }
+  .ficha-detail-page .ficha-client-section .client-data-grid > div:last-child { border-bottom: 0; }
 }
 
 /* "Más acciones" menu: anchored to its trigger (the bar is not positioned, so the menu must be relative to the trigger wrapper). */
