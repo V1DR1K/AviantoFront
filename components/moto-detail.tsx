@@ -629,7 +629,7 @@ export function MotoDetail({
                 <VehicleField label="Fecha ingreso" value={date(latestFicha?.fechaIngreso)} />
                 <VehicleField label="Ficha" value={latestFicha?.numero ?? "—"} />
               </div>
-              {moto.observaciones && <div className="moto-profile-observations"><strong>Observaciones</strong><p>{moto.observaciones}</p></div>}
+              {moto.observaciones && <div className="moto-profile-observations"><strong>Observaciones</strong><p className="multiline">{moto.observaciones}</p></div>}
             </div>
           </div>
         </section>
@@ -674,7 +674,7 @@ export function MotoDetail({
               <VehicleField label="Próx. service" value={nextService?.proximaFecha ? date(nextService.proximaFecha) : serviceInterval ? `+${serviceInterval.toLocaleString("es-AR")} km` : "—"} />
               <VehicleField label="Próx. km" value={nextService?.proximKm?.toLocaleString("es-AR") ?? "—"} />
             </div>
-            <div className="moto-service-notes"><strong>Observaciones ↓</strong><p>{latestService?.observaciones || moto.serviceObservaciones || "Sin observaciones."}</p></div>
+            <div className="moto-service-notes"><strong>Observaciones ↓</strong><p className="multiline">{latestService?.observaciones || moto.serviceObservaciones || "Sin observaciones."}</p></div>
           </div>
           <h3 className="moto-section-title moto-history-title">Historial</h3>
           <div className="moto-service-filters"><FilterBar activeCount={(serviceDesde ? 1 : 0) + (serviceHasta ? 1 : 0) + (serviceSort !== "fecha" ? 1 : 0)}>

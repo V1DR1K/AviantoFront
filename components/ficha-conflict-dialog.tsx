@@ -33,7 +33,7 @@ export function FichaConflictDialog({ base, mia, guardada, saving, onSave, onDis
             {(["guardada", "mia"] as const).map((opcion) => (
               <label key={opcion}>
                 <input type="radio" name={conflicto.id} checked={(elecciones[conflicto.id] ?? "guardada") === opcion} onChange={() => setElecciones((actuales) => ({ ...actuales, [conflicto.id]: opcion }))} />
-                <span><strong>{opcion === "mia" ? "Lo mío" : "Lo que está guardado"}</strong>{conflicto[opcion]}</span>
+                <span><strong>{opcion === "mia" ? "Lo mío" : "Lo que está guardado"}</strong><span className="multiline">{conflicto[opcion]}</span></span>
               </label>
             ))}
           </fieldset>
