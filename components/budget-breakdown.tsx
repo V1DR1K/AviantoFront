@@ -13,7 +13,9 @@ export function lineAmounts(trabajo: FichaBudgetCurrencyLine) {
 }
 
 /** Total de una ficha sin repuestos; con trabajos en dólares, los dos importes por separado. */
-export function fichaTotalText(ficha: { total: number; trabajos?: FichaBudgetCurrencyLine[]; descuentoGlobal?: number; iva?: boolean }) {
+export function fichaTotalText(ficha: { total: number; totalUsd?: number; cobroEnPesos?: boolean; trabajos?: FichaBudgetCurrencyLine[]; descuentoGlobal?: number; iva?: boolean }) {
+  // Se muestran los importes guardados, que son los que se cobran.
+  if (!ficha.cobroEnPesos && (ficha.totalUsd ?? 0) > 0) return `${money(ficha.total)} + ${foreignMoney(ficha.totalUsd ?? 0)}`;
   const totales = calculateCurrencyTotals({ trabajos: ficha.trabajos ?? [], descuentoGlobal: ficha.descuentoGlobal ?? 0, iva: Boolean(ficha.iva), totalRepuestos: 0 });
   return totales ? `${money(totales.pesos)} + ${foreignMoney(totales.dolares)}` : money(ficha.total);
 }

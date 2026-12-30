@@ -151,10 +151,10 @@ body main.login-page .login-card .button.primary { background: var(--brand-white
 .moto-profile-general .moto-profile-section-band,
 .moto-profile-services .moto-profile-section-band,
 .moto-profile-records .moto-profile-section-band { margin: -34px -34px 28px; }
-.moto-profile-section-heading { display: flex; align-items: center; justify-content: center; gap: 14px; width: min(900px, 100%); min-inline-size: 0; margin: 0 auto; }
-.moto-profile-section-heading .moto-section-title { flex: 1 1 auto; min-inline-size: 0; margin: 0; text-wrap: balance; }
-.moto-profile-section-actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-inline-size: 0; }
-.moto-profile-section-action { flex: 0 1 auto; min-inline-size: min(176px, 100%); min-height: 48px; white-space: normal; text-align: center; }
+.moto-profile-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; width: min(900px, 100%); min-inline-size: 0; margin: 0 auto; }
+.moto-profile-section-heading .moto-section-title { flex: 1 1 300px; min-inline-size: 0; margin: 0; text-wrap: balance; }
+.moto-profile-section-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: center; max-inline-size: 100%; gap: 8px; min-inline-size: 0; }
+.moto-profile-section-action { flex: 0 1 auto; min-inline-size: 176px; min-height: 48px; white-space: normal; text-align: center; }
 .moto-profile-section-action.is-create svg { color: var(--brand-red); }
 .moto-profile-section-action.is-delete { border-color: var(--color-danger-border); color: var(--color-danger); }
 .moto-profile-actions-shell { position: relative; display: flex; min-inline-size: 0; }
@@ -210,7 +210,7 @@ body main.login-page .login-card .button.primary { background: var(--brand-white
 .moto-service-notes { min-height: 128px; padding: 18px; border: 1px solid var(--brand-blue); border-radius: var(--radius-surface); color: var(--brand-blue); text-align: center; }
 .moto-service-notes p { margin: 12px 0 0; color: var(--color-text-muted); text-align: left; }
 .avianto-service-card-actions { display: flex; justify-content: center; padding: 10px 16px; border-top: 1px solid var(--brand-blue); background: var(--brand-white); }
-.moto-history-title { margin-bottom: 18px; text-transform: none; }
+.moto-history-title { margin-block: 36px 18px; text-transform: none; }
 .moto-service-filters { margin-bottom: 20px; }
 .moto-service-history { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .avianto-service-card { overflow: hidden; border: 1px solid var(--brand-blue); border-radius: var(--radius-surface); background: var(--brand-white); }

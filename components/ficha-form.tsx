@@ -580,7 +580,7 @@ export function FichaForm({
                  <div><dt>Año</dt><dd>{currentVehicle.anio ?? "—"}</dd></div>
                  <div><dt>Kilometraje actual</dt><dd>{currentVehicle.kilometraje?.toLocaleString("es-AR") ?? "—"}</dd></div>
                  <div><dt>Estado</dt><dd>{currentVehicle.estado}</dd></div>
-                 <div><dt>Observaciones</dt><dd>{currentVehicle.observaciones || "—"}</dd></div>
+                 <div><dt>Observaciones</dt><dd className="multiline">{currentVehicle.observaciones || "—"}</dd></div>
                </dl>
              </div>}
              <div className="ficha-moto-fields">
@@ -709,7 +709,7 @@ export function FichaForm({
                         onChange={(event) => updateLine(trabajo.key, { observacionTrabajo: event.target.value })}
                         placeholder="Ej.: revisar transmisión antes de entregar"
                         disabled={!editable || !hasFormPermission}
-                      /> : trabajo.observacionTrabajo?.trim() ? <p className="line-observation-preview">{trabajo.observacionTrabajo}</p> : null}
+                      /> : trabajo.observacionTrabajo?.trim() ? <p className="line-observation-preview multiline">{trabajo.observacionTrabajo}</p> : null}
                     </div>
                    {hasFormPermission && <button
                      type="button"
@@ -890,7 +890,7 @@ export function FichaForm({
             {exchangeRatesLoading && <p className="summary-empty" role="status">Consultando cotizaciones…</p>}
             {exchangeRateError && <div className="exchange-rate-error" role="alert"><span>{exchangeRateError}</span><button type="button" className="text-button" onClick={refreshExchangeRates}>Reintentar</button></div>}
             {selectedRate && <p className="exchange-rate-caption">Venta {foreignMoney(selectedRate.venta, "ARS")} por USD · {selectedRate.fuente} · actualizado {new Date(selectedRate.fechaActualizacion).toLocaleString("es-AR")}</p>}
-            <p className="exchange-rate-caption">El presupuesto muestra pesos y dólares por separado. La cotización solo se usa para los cobros, que se registran en pesos.</p>
+            <p className="exchange-rate-caption">Los dólares se presupuestan y se cobran en dólares. La cotización queda guardada como referencia y reparte el descuento global entre las dos monedas.</p>
           </section>
           <section className="summary-group">
             <h3>Trabajos y servicios</h3>
@@ -899,12 +899,12 @@ export function FichaForm({
                 <div key={trabajo.key} className={`summary-work${workStateClass(trabajo.estadoTrabajo, trabajo.realizado)}${trabajo.estadoTrabajo === "Cancelado" ? " cancelled" : ""}`}>
                   <div className="summary-work-head"><strong>{trabajo.descripcion || "Trabajo sin descripción"}</strong><strong>{trabajo.estadoTrabajo === "Cancelado" ? "—" : lineAmounts(trabajo).format(lineAmounts(trabajo).neto)}</strong></div>
                   <div className="summary-work-total"><small>Precio {lineAmounts(trabajo).format(lineAmounts(trabajo).precio)}{trabajo.descuento > 0 && ` · Desc. ${trabajo.descuentoPorcentaje}% (${lineAmounts(trabajo).format(lineAmounts(trabajo).descuento)})`}</small><small className="work-state-label">{trabajo.estadoTrabajo === "Realizado" || trabajo.realizado ? "Realizado" : trabajo.estadoTrabajo ?? "Pendiente"}</small></div>
-                  {trabajo.observacionTrabajo && <small>{trabajo.observacionTrabajo}</small>}
+                  {trabajo.observacionTrabajo && <small className="multiline">{trabajo.observacionTrabajo}</small>}
                 </div>
               )) : <p className="summary-empty">Agregá trabajos para ver su desglose.</p>}
             </div>
           </section>
-          {notes && <section className="summary-group"><h3>Observaciones</h3><p className="summary-note">{notes}</p></section>}
+          {notes && <section className="summary-group"><h3>Observaciones</h3><p className="summary-note multiline">{notes}</p></section>}
           <section className="summary-group">
             <h3>Repuestos y accesorios</h3>
             {linkedRepuestos === null ? <p className="summary-empty">Cargando pedidos vinculados…</p> : linkedRepuestos.length ? <div className="summary-linked-orders">{linkedRepuestos.map((pedido) => (
@@ -912,7 +912,7 @@ export function FichaForm({
                 <div className="summary-linked-order-head"><strong>{pedido.numero}</strong><StatusBadge status={pedido.estado} /></div>
                 <small>{pedido.proveedor ? `Proveedor: ${pedido.proveedor}` : "Sin proveedor"}</small>
                 <div className="summary-order-items">{pedido.items.map((item) => <div key={item.id} className={item.estado === "Cancelado" ? "cancelled" : ""}><span>{item.descripcion} · {item.tipo} · {Number(item.cantidad)} u. · {item.estado}</span><strong>{money(item.subtotalVenta)}</strong></div>)}</div>
-                {pedido.observaciones && <small>{pedido.observaciones}</small>}
+                {pedido.observaciones && <small className="multiline">{pedido.observaciones}</small>}
                 <div className="summary-work-total"><span>Total pedido</span><strong>{pedido.estado === "Cancelado" ? "—" : money(pedido.totalVenta)}</strong></div>
               </article>
             ))}</div> : <p className="summary-empty">Los pedidos de repuestos aparecerán aquí cuando se vinculen a esta ficha.</p>}

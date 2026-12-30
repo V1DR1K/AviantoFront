@@ -547,6 +547,7 @@
 .ficha-profile-panel > .button.ficha-profile-new { min-height: 52px; border: 1px solid var(--brand-white); border-radius: var(--radius-control); background: var(--brand-blue); color: var(--brand-white); box-shadow: 0 5px 0 rgb(0 0 0 / 0.16); font-size: var(--text-lg); font-weight: 700; }
 .ficha-profile-panel > .button.ficha-profile-new { width: min(360px, 100%); justify-self: center; }
 .ficha-profile-history-heading { display: flex; justify-content: center; }
+.ficha-profile-current + .ficha-profile-history-heading { margin-top: 20px; }
 .ficha-profile-history-heading h2 { width: max-content; max-width: 100%; margin: 0; padding: 8px 22px; border: 1px solid var(--brand-blue); border-radius: var(--radius-field); color: var(--brand-blue); font-size: var(--text-lg); text-align: center; }
 .ficha-history-empty { margin: 0; color: var(--color-text-muted); text-align: center; }
 
@@ -1060,3 +1061,6 @@
 .budget-currency-totals > div strong { margin-left: auto; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .budget-currency-totals > .ficha-summary-total + .ficha-summary-total { margin-top: 0; padding-top: var(--space-2); }
 .budget-currency-account h4 { margin: var(--space-2) 0 0; color: var(--brand-blue); font-size: var(--text-sm); }
+
+.payment-account + .payment-account { margin-top: var(--space-3); }
+.payment-account h3 { margin: 0 0 var(--space-2); color: var(--brand-blue); font-size: var(--text-sm); }

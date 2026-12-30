@@ -160,7 +160,7 @@ export function VentaFichaDetail({
       </section>
 
       <div className="venta-steps">
-           {cancelled && <p className="form-notice sale-final-audit">Ficha cancelada{ficha.canceladaAt ? ` el ${appointmentDate(ficha.canceladaAt)}` : ""}{ficha.canceladaPor ? ` por ${ficha.canceladaPor}` : ""}. Motivo: {ficha.canceladaMotivo || "Sin detalle"}.</p>}
+           {cancelled && <p className="form-notice sale-final-audit multiline">Ficha cancelada{ficha.canceladaAt ? ` el ${appointmentDate(ficha.canceladaAt)}` : ""}{ficha.canceladaPor ? ` por ${ficha.canceladaPor}` : ""}. Motivo: {ficha.canceladaMotivo || "Sin detalle"}.</p>}
            <section className="panel sale-checklist-panel">
             <div className="panel-head">
               <div><h2>Carpeta de transferencia</h2><p>Documentación, papeles y requisitos obligatorios para avanzar con la transferencia.</p></div>

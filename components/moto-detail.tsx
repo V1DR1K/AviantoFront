@@ -64,19 +64,21 @@ function ProfileSectionActions({ title, actions, toolbar = false }: { title: str
 
   if (!orderedActions.length) return null;
 
-  if (orderedActions.length === 1 && !toolbar) {
-    const [action] = orderedActions;
+  // En las pestañas los botones van a la vista; el menú «Acciones» queda solo para el encabezado del perfil.
+  if (!toolbar) {
     return (
       <div className="moto-profile-section-actions">
-        <button type="button" className={`button secondary moto-profile-section-action is-${action.kind} ${action.className ?? ""}`} onClick={action.onClick} disabled={action.disabled} aria-busy={action.busy || undefined}>
-          {action.icon}{action.label}
-        </button>
+        {orderedActions.map((action) => (
+          <button key={`${action.kind}-${action.label}`} type="button" className={`button secondary moto-profile-section-action is-${action.kind} ${action.className ?? ""}`} onClick={action.onClick} disabled={action.disabled} aria-busy={action.busy || undefined}>
+            {action.icon}{action.label}
+          </button>
+        ))}
       </div>
     );
   }
 
   return (
-    <div className={`moto-profile-section-actions${toolbar ? " moto-profile-toolbar-menu" : ""}`}>
+    <div className="moto-profile-section-actions moto-profile-toolbar-menu">
       <div className="moto-profile-actions-shell">
         <button
           type="button"
@@ -629,7 +631,7 @@ export function MotoDetail({
                 <VehicleField label="Fecha ingreso" value={date(latestFicha?.fechaIngreso)} />
                 <VehicleField label="Ficha" value={latestFicha?.numero ?? "—"} />
               </div>
-              {moto.observaciones && <div className="moto-profile-observations"><strong>Observaciones</strong><p>{moto.observaciones}</p></div>}
+              {moto.observaciones && <div className="moto-profile-observations"><strong>Observaciones</strong><p className="multiline">{moto.observaciones}</p></div>}
             </div>
           </div>
         </section>
@@ -674,7 +676,7 @@ export function MotoDetail({
               <VehicleField label="Próx. service" value={nextService?.proximaFecha ? date(nextService.proximaFecha) : serviceInterval ? `+${serviceInterval.toLocaleString("es-AR")} km` : "—"} />
               <VehicleField label="Próx. km" value={nextService?.proximKm?.toLocaleString("es-AR") ?? "—"} />
             </div>
-            <div className="moto-service-notes"><strong>Observaciones ↓</strong><p>{latestService?.observaciones || moto.serviceObservaciones || "Sin observaciones."}</p></div>
+            <div className="moto-service-notes"><strong>Observaciones ↓</strong><p className="multiline">{latestService?.observaciones || moto.serviceObservaciones || "Sin observaciones."}</p></div>
           </div>
           <h3 className="moto-section-title moto-history-title">Historial</h3>
           <div className="moto-service-filters"><FilterBar activeCount={(serviceDesde ? 1 : 0) + (serviceHasta ? 1 : 0) + (serviceSort !== "fecha" ? 1 : 0)}>
