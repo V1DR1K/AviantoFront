@@ -42,3 +42,7 @@ export const initials = (value: string) => value.split(" ").map(part=>part[0]).j
 // Ganancia sobre el precio de costo de los repuestos; el backend es quien fija el valor guardado.
 export const GANANCIA_REPUESTOS_PCT = 20;
 export const precioFinal = (costo: number) => Math.round(costo * (100 + GANANCIA_REPUESTOS_PCT)) / 100;
+
+export const montoEn = (value: number, moneda?: "ARS" | "USD") => moneda === "USD" ? foreignMoney(value) : money(value);
+/** Importe de un documento con dos cuentas: las muestra por separado y nunca convierte entre monedas. */
+export const pesosYDolares = (pesos: number, dolares = 0) => dolares > 0 ? (pesos > 0 ? `${money(pesos)} + ${foreignMoney(dolares)}` : foreignMoney(dolares)) : money(pesos);
