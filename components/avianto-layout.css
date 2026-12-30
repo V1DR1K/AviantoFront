@@ -253,6 +253,18 @@ html {
   pointer-events: none;
 }
 
+.avianto-record-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px 16px;
+}
+
+.avianto-record-top .avianto-record-status { margin-left: auto; }
+
 .avianto-record-back {
   position: relative;
   z-index: 1;
@@ -314,6 +326,11 @@ html {
   border-color: var(--brand-white);
   background: transparent;
   color: var(--brand-white);
+}
+
+.avianto-record-actions .button.secondary:hover:not(:disabled) {
+  border-color: var(--brand-white);
+  background: rgb(255 255 255 / .12);
 }
 
 .avianto-record-total {
@@ -1717,3 +1734,8 @@ a { text-underline-offset: 3px; }
     margin-top: 0;
   }
 }
+
+/* Campos con recuadro propio (autocompletado y buscador): el foco lo dibuja solo el recuadro, no también el input. */
+.autocomplete-field > input:is(:focus, :focus-visible),
+.search input:is(:focus, :focus-visible) { outline: 0; box-shadow: none; }
+.search:focus-within { outline: 0; }

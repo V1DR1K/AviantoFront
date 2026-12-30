@@ -1547,8 +1547,7 @@ td small {
   color: #6b7f94;
 }
 .autocomplete-field:focus-within {
-  outline: 3px solid #b7dbf7;
-  outline-offset: 2px;
+  outline: 0;
 }
 .autocomplete-field > input {
   min-width: 0;

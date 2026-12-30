@@ -87,14 +87,16 @@ export function AviantoRecordHero({
 }) {
   return (
     <section className={classes("avianto-record-hero", className)}>
-      {onBack && <button type="button" className="avianto-record-back" onClick={onBack}><ArrowLeft size={19} />{backLabel}</button>}
+      {(onBack || status) && <div className="avianto-record-top">
+        {onBack && <button type="button" className="avianto-record-back" onClick={onBack}><ArrowLeft size={19} />{backLabel}</button>}
+        {status && <div className="avianto-record-status">{status}</div>}
+      </div>}
       <div className="avianto-record-hero-main">
         <div className="avianto-record-title">
           {eyebrow && <span>{eyebrow}</span>}
           <h1>{title}</h1>
           {subtitle && <p>{subtitle}</p>}
         </div>
-        {status && <div className="avianto-record-status">{status}</div>}
         {actions && <div className="avianto-record-actions">{actions}</div>}
       </div>
       {children && <div className="avianto-record-summary">{children}</div>}
