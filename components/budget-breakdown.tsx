@@ -75,7 +75,7 @@ export function BudgetBreakdown({
           return <div className="budget-currency-account" key={moneda}>
             <h4>{moneda === "pesos" ? "En pesos" : "En dólares"}</h4>
             <div className="budget-breakdown-row"><span>Trabajos y servicios</span><strong>{format(cuenta.trabajos)}</strong></div>
-            {moneda === "pesos" && <div className="budget-breakdown-row"><span>Repuestos y accesorios</span><strong>{format(totalesPorMoneda.detalle.repuestos)}</strong></div>}
+            <div className="budget-breakdown-row"><span>Repuestos y accesorios</span><strong>{format(moneda === "pesos" ? totalesPorMoneda.detalle.repuestos : totalesPorMoneda.detalle.repuestosUsd)}</strong></div>
             {cuenta.descuento > 0 && <div className="budget-breakdown-row budget-discount"><span>Descuento global</span><strong>-{format(cuenta.descuento)}</strong></div>}
             {cuenta.iva > 0 && <div className="budget-breakdown-row"><span>IVA 21%</span><strong>{format(cuenta.iva)}</strong></div>}
           </div>;

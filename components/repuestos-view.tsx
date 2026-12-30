@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePermission } from "./permissions-context";
 import { ArrowDownUp, Download, Edit3, Eye, Filter, Plus, Trash2 } from "lucide-react";
 import { api, download } from "../lib/api";
-import { amountText, GANANCIA_REPUESTOS_PCT, integerInput, money, parseIntegerInput, parsePrice, precioFinal, priceInput } from "../lib/format";
+import { amountText, GANANCIA_REPUESTOS_PCT, integerInput, montoEn, parseIntegerInput, pesosYDolares, parsePrice, precioFinal, priceInput } from "../lib/format";
 import { daysAgoInAr, formatDateInAr, todayInAr } from "../lib/dates";
 import type {
   ClienteResponse,
@@ -94,8 +94,8 @@ export function RepuestosView({
               { label: "Cliente", value: repuesto.cliente, wide: true },
               { label: "Estado", value: <StatusBadge status={repuesto.estado} /> },
               { label: "Pago", value: <StatusBadge status={repuesto.estadoPago} /> },
-              { label: "Costo", value: money(repuesto.totalCosto) },
-              { label: "Precio final", value: money(repuesto.totalVenta), wide: true },
+              { label: "Costo", value: pesosYDolares(repuesto.totalCosto, repuesto.totalCostoUsd) },
+              { label: "Precio final", value: pesosYDolares(repuesto.totalVenta, repuesto.totalVentaUsd), wide: true },
             ], actions: <>
               <button type="button" className="text-button" onClick={() => onOpen(repuesto)} aria-label={`Ver pedido ${repuesto.numero}`}><Eye size={17} />Abrir pedido</button>
               {editable && <>{can("pedidos.editar") && <button type="button" className="text-button secondary" onClick={() => { setEditing(repuesto); loadClients(); }} aria-label={`Editar pedido ${repuesto.numero}`}><Edit3 size={17} />Editar</button>}{can("pedidos.eliminar") && <button type="button" className="text-button danger-action" onClick={() => setDeleting(repuesto)} aria-label={`Eliminar pedido ${repuesto.numero}`}><Trash2 size={17} />Eliminar</button>}</>}
@@ -156,9 +156,9 @@ export function CreateRepuestoDialog({
   const [motoOptions, setMotoOptions] = useState<MotovehiculoResponse[]>([]);
   const [fichas, setFichas] = useState<FichaResponse[]>([]);
   const [fichaId, setFichaId] = useState(initial?.fichaId ?? prefill?.fichaId ?? "");
-  const [rows, setRows] = useState<{ key: string; descripcion: string; tipo: string; cantidad: string; precio: string; estado?: string; fichaTrabajoId?: string }[]>(initial?.items.length
-    ? initial.items.map((item) => ({ key: nuevoId(), descripcion: item.descripcion, tipo: item.tipo === "ACCESORIO" ? "Accesorio" : "Repuesto", cantidad: String(item.cantidad), precio: String(item.precioCosto), estado: item.estado, fichaTrabajoId: item.fichaTrabajoId ?? undefined }))
-    : [{ key: nuevoId(), descripcion: "", tipo: "Repuesto", cantidad: "1", precio: "" }]);
+  const [rows, setRows] = useState<{ key: string; descripcion: string; tipo: string; cantidad: string; precio: string; estado?: string; fichaTrabajoId?: string; moneda: "ARS" | "USD" }[]>(initial?.items.length
+    ? initial.items.map((item) => ({ key: nuevoId(), descripcion: item.descripcion, tipo: item.tipo === "ACCESORIO" ? "Accesorio" : "Repuesto", cantidad: String(item.cantidad), precio: String(item.precioCosto), estado: item.estado, fichaTrabajoId: item.fichaTrabajoId ?? undefined, moneda: item.moneda ?? "ARS" }))
+    : [{ key: nuevoId(), descripcion: "", tipo: "Repuesto", cantidad: "1", precio: "", moneda: "ARS" }]);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     if (!clientId) return;
@@ -207,8 +207,11 @@ export function CreateRepuestoDialog({
     }));
   };
   const fichaTrabajos = fichas.find((ficha) => ficha.id === fichaId)?.trabajos ?? [];
-  const subtotalCosto = rows.reduce((sum, row) => sum + Number(row.cantidad) * parsePrice(row.precio), 0);
-  const subtotalVenta = rows.reduce((sum, row) => sum + Number(row.cantidad) * precioFinal(parsePrice(row.precio)), 0);
+  const sumar = (moneda: "ARS" | "USD", precio: (costo: number) => number) => rows.filter((row) => row.moneda === moneda).reduce((sum, row) => sum + Number(row.cantidad) * precio(parsePrice(row.precio)), 0);
+  const subtotalCosto = sumar("ARS", (costo) => costo);
+  const subtotalVenta = sumar("ARS", precioFinal);
+  const subtotalCostoUsd = sumar("USD", (costo) => costo);
+  const subtotalVentaUsd = sumar("USD", precioFinal);
   const save = async () => {
     const items = rows.filter((row) => row.descripcion.trim());
     if (!clientId || !motoId) return onError("Seleccioná cliente y moto.");
@@ -219,11 +222,11 @@ export function CreateRepuestoDialog({
       const repuesto = initial
         ? await api<RepuestoResponse>(`/repuestos/${initial.id}`, {
             method: "PUT",
-            body: JSON.stringify({ motoVehiculoId: motoId, clienteId: clientId, fichaId: fichaId || null, fecha: initial.fecha.slice(0, 10), proveedor: proveedor || null, observaciones: null, items: items.map((item) => ({ descripcion: item.descripcion, tipo: item.tipo === "Accesorio" ? "ACCESORIO" : "REPUESTO", cantidad: item.cantidad, precio: parsePrice(item.precio), fichaTrabajoId: item.fichaTrabajoId || null, estado: item.estado ?? "Pendiente de pedir" })) }),
+            body: JSON.stringify({ motoVehiculoId: motoId, clienteId: clientId, fichaId: fichaId || null, fecha: initial.fecha.slice(0, 10), proveedor: proveedor || null, observaciones: null, items: items.map((item) => ({ descripcion: item.descripcion, tipo: item.tipo === "Accesorio" ? "ACCESORIO" : "REPUESTO", cantidad: item.cantidad, precio: parsePrice(item.precio), moneda: item.moneda, fichaTrabajoId: item.fichaTrabajoId || null, estado: item.estado ?? "Pendiente de pedir" })) }),
           })
         : await api<RepuestoResponse>("/repuestos", {
             method: "POST",
-             body: JSON.stringify({ motoVehiculoId: motoId, clienteId: clientId, fichaId: fichaId || null, fecha: todayInAr(), proveedor: proveedor || null, observaciones: null, items: items.map((item) => ({ descripcion: item.descripcion, tipo: item.tipo === "Accesorio" ? "ACCESORIO" : "REPUESTO", cantidad: item.cantidad, precio: parsePrice(item.precio), fichaTrabajoId: item.fichaTrabajoId || null, estado: "Pendiente de pedir" })) }),
+             body: JSON.stringify({ motoVehiculoId: motoId, clienteId: clientId, fichaId: fichaId || null, fecha: todayInAr(), proveedor: proveedor || null, observaciones: null, items: items.map((item) => ({ descripcion: item.descripcion, tipo: item.tipo === "Accesorio" ? "ACCESORIO" : "REPUESTO", cantidad: item.cantidad, precio: parsePrice(item.precio), moneda: item.moneda, fichaTrabajoId: item.fichaTrabajoId || null, estado: "Pendiente de pedir" })) }),
           });
       notify(`Pedido ${repuesto.numero} ${initial ? "actualizado" : "creado"}.`);
       onSaved(repuesto);
@@ -240,21 +243,22 @@ export function CreateRepuestoDialog({
           <label>Proveedor<input value={proveedor} onChange={(event) => setProveedor(event.target.value)} /></label>
         </div>
         <div className="repuesto-items">
-          <div className="repuesto-items-head"><span>Descripción</span><span>Tipo</span><span>Trabajo</span><span>Cant.</span><span>Precio</span><span>Total</span><span /></div>
+          <div className="repuesto-items-head"><span>Descripción</span><span>Tipo</span><span>Trabajo</span><span>Cant.</span><span>Moneda</span><span>Precio</span><span>Total</span><span /></div>
           {rows.map((row) => (
             <div className="repuesto-item" key={row.key}>
               <input placeholder="Ej.: cubierta 110/90" value={row.descripcion} onChange={(event) => setRow(row.key, { descripcion: event.target.value })} />
               <SelectField value={row.tipo} onChange={(value) => setRow(row.key, { tipo: value as typeof row.tipo })} ariaLabel="Tipo" options={[{ value: "Repuesto", label: "Repuesto" }, { value: "Accesorio", label: "Accesorio" }]} />
               <SelectField value={row.fichaTrabajoId ?? ""} onChange={(value) => setRow(row.key, { fichaTrabajoId: value || undefined })} ariaLabel="Trabajo" disabled={!fichaId} placeholder="Sin trabajo" options={[...fichaTrabajos.map((trabajo) => ({ value: trabajo.id, label: trabajo.descripcion })), ...(row.fichaTrabajoId && !fichaTrabajos.some((trabajo) => trabajo.id === row.fichaTrabajoId) ? [{ value: row.fichaTrabajoId, label: "Trabajo quitado de la ficha" }] : [])]} />
               <input type="text" inputMode="numeric" min="1" value={integerInput(row.cantidad)} onChange={(event) => setRow(row.key, { cantidad: event.target.value })} onBlur={() => setRow(row.key, { cantidad: String(parseIntegerInput(row.cantidad)) })} aria-label="Cantidad" />
+              <SelectField value={row.moneda} onChange={(value) => setRow(row.key, { moneda: value as typeof row.moneda })} ariaLabel="Moneda" options={[{ value: "ARS", label: "Pesos" }, { value: "USD", label: "Dólares" }]} />
               <input inputMode="decimal" value={priceInput(row.precio)} onChange={(event) => setRow(row.key, { precio: amountText(event.target.value) })} placeholder="Precio" aria-label="Precio" />
-              <span className="repuesto-money"><strong>{money(Number(row.cantidad) * parsePrice(row.precio))}</strong><small>{money(Number(row.cantidad) * precioFinal(parsePrice(row.precio)))} final</small></span>
+              <span className="repuesto-money"><strong>{montoEn(Number(row.cantidad) * parsePrice(row.precio), row.moneda)}</strong><small>{montoEn(Number(row.cantidad) * precioFinal(parsePrice(row.precio)), row.moneda)} final</small></span>
               <button type="button" className="remove-item" aria-label="Quitar ítem" onClick={() => setRows((all) => all.filter((r) => r.key !== row.key))}>×</button>
             </div>
           ))}
-          <button type="button" className="text-button" onClick={() => setRows((all) => [...all, { key: nuevoId(), descripcion: "", tipo: "Repuesto", cantidad: "1", precio: "" }])}><Plus size={17} />Agregar ítem</button>
+          <button type="button" className="text-button" onClick={() => setRows((all) => [...all, { key: nuevoId(), descripcion: "", tipo: "Repuesto", cantidad: "1", precio: "", moneda: all.at(-1)?.moneda ?? "ARS" }])}><Plus size={17} />Agregar ítem</button>
         </div>
-        <div className="repuesto-total"><span>Costo del pedido</span><strong>{money(subtotalCosto)}</strong><span>Precio final (+{GANANCIA_REPUESTOS_PCT}%)</span><strong>{money(subtotalVenta)}</strong></div>
+        <div className="repuesto-total"><span>Costo del pedido</span><strong>{pesosYDolares(subtotalCosto, subtotalCostoUsd)}</strong><span>Precio final (+{GANANCIA_REPUESTOS_PCT}%)</span><strong>{pesosYDolares(subtotalVenta, subtotalVentaUsd)}</strong></div>
         <div className="modal-actions"><button type="button" className="button secondary" onClick={onClose}>Cancelar</button><button className="button primary" disabled={saving || !can(initial ? "pedidos.editar" : "pedidos.crear")}>{saving ? "Guardando..." : initial ? "Guardar cambios" : "Guardar pedido"}</button></div>
       </form>
     </Dialog>
@@ -313,8 +317,8 @@ export function RepuestoDetail({
   const patch = async (path: string, body: Record<string, string>) => { if (pending) return; setPending(true); try { const next = await api<RepuestoResponse>(path, { method: "PATCH", body: JSON.stringify(body) }); setRepuesto(next); return next; } catch (reason) { notify(errorMessage(reason), "error"); throw reason; } finally { setPending(false); } };
   return (
     <AviantoPage>
-      <AviantoRecordHero eyebrow={repuesto.numero} title={repuesto.patente} subtitle={`${repuesto.cliente} · ${date(repuesto.fecha)}`} status={<><StatusBadge status={repuesto.estado} /><StatusBadge status={repuesto.estadoPago} /></>} actions={<><strong className="avianto-record-total">{money(repuesto.totalVenta)}</strong>{!locked && (can("pedidos.editar") ? <button className="button secondary" onClick={() => setEditOpen(true)}><Edit3 size={17} />Editar pedido</button> : null)}</>} onBack={onBack} backLabel="Volver a repuestos" />
-      <PaymentLedger resource="repuestos" documentId={repuesto.id} documentState={repuesto.estado} estadoPago={repuesto.estadoPago} total={repuesto.totalVenta} montoCobrado={repuesto.montoCobrado} saldoPendiente={repuesto.saldoPendiente} onDocumentChange={load} notify={notify} />
+      <AviantoRecordHero eyebrow={repuesto.numero} title={repuesto.patente} subtitle={`${repuesto.cliente} · ${date(repuesto.fecha)}`} status={<><StatusBadge status={repuesto.estado} /><StatusBadge status={repuesto.estadoPago} /></>} actions={<><strong className="avianto-record-total">{pesosYDolares(repuesto.totalVenta, repuesto.totalVentaUsd)}</strong>{!locked && (can("pedidos.editar") ? <button className="button secondary" onClick={() => setEditOpen(true)}><Edit3 size={17} />Editar pedido</button> : null)}</>} onBack={onBack} backLabel="Volver a repuestos" />
+      <PaymentLedger resource="repuestos" documentId={repuesto.id} documentState={repuesto.estado} estadoPago={repuesto.estadoPago} total={repuesto.totalVenta} montoCobrado={repuesto.montoCobrado} saldoPendiente={repuesto.saldoPendiente} totalUsd={repuesto.totalVentaUsd} montoCobradoUsd={repuesto.montoCobradoUsd} saldoPendienteUsd={repuesto.saldoPendienteUsd} onDocumentChange={load} notify={notify} />
       <section className="detail-grid">
         <div className="form-stack">
           <section className="panel">
@@ -323,10 +327,10 @@ export function RepuestoDetail({
               id: item.id, title: item.descripcion, fields: [
                 { label: "Tipo", value: item.tipo },
                 { label: "Cantidad", value: Number(item.cantidad) },
-                { label: "Costo", value: money(item.precioCosto) },
-                { label: "Precio final", value: money(item.precioVenta) },
-                { label: "Subtotal costo", value: money(item.subtotalCosto) },
-                { label: "Subtotal final", value: money(item.subtotalVenta) },
+                { label: "Costo", value: montoEn(item.precioCosto, item.moneda) },
+                { label: "Precio final", value: montoEn(item.precioVenta, item.moneda) },
+                { label: "Subtotal costo", value: montoEn(item.subtotalCosto, item.moneda) },
+                { label: "Subtotal final", value: montoEn(item.subtotalVenta, item.moneda) },
                 { label: "Estado", value: <StatusBadge status={item.estado} />, wide: true },
               ], actions: !locked && <SelectField value="" disabled={pending} onChange={(value) => value && void setItemState(item.id, value as RepuestoItemState)} ariaLabel={`Cambiar estado de ${item.descripcion}`} placeholder="Cambiar estado…" options={nextItemStates(item.estado).map((option) => ({ value: option, label: option }))} />,
             }))} />
@@ -340,8 +344,8 @@ export function RepuestoDetail({
             <div><dt>Cliente</dt><dd>{repuesto.cliente}</dd></div>
             <div><dt>Proveedor</dt><dd>{repuesto.proveedor || "—"}</dd></div>
           </dl>
-          <div className="total"><span>Costo</span><strong>{money(repuesto.totalCosto)}</strong></div>
-          <div className="total"><span>Total final</span><strong>{money(repuesto.totalVenta)}</strong></div>
+          <div className="total"><span>Costo</span><strong>{pesosYDolares(repuesto.totalCosto, repuesto.totalCostoUsd)}</strong></div>
+          <div className="total"><span>Total final</span><strong>{pesosYDolares(repuesto.totalVenta, repuesto.totalVentaUsd)}</strong></div>
           <div className="summary-group">
             <h4>Estado del pedido</h4>
             <div className="summary-actions">

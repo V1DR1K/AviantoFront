@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useId, useRef, useState, type ReactNo
 import { usePermission } from "./permissions-context";
 import { ArrowDownUp, ArrowRightLeft, Camera, Eye, FileText, Filter, LogIn, Menu, Pencil, Plus, RotateCcw, Settings2, Trash2, Undo2 } from "lucide-react";
 import { api } from "../lib/api";
-import { integerInput, money, parseIntegerInput } from "../lib/format";
+import { integerInput, parseIntegerInput, pesosYDolares } from "../lib/format";
 import { fichaTotalText } from "./budget-breakdown";
 import { formatDateInAr, formatDateShortInAr, todayInAr } from "../lib/dates";
 import { AbmFormModal, type AbmField } from "./modal/abm-form-modal";
@@ -751,8 +751,8 @@ export function MotoDetail({
             <AviantoRecordList label="Pedidos de la moto" records={repuestos.content.map((repuesto) => ({
               id: repuesto.id, title: repuesto.numero, label: "Pedido", fields: [
                 { label: "Fecha", value: date(repuesto.fecha) },
-                { label: "Costo", value: money(repuesto.totalCosto) },
-                { label: "Total final", value: money(repuesto.totalVenta) },
+                { label: "Costo", value: pesosYDolares(repuesto.totalCosto, repuesto.totalCostoUsd) },
+                { label: "Total final", value: pesosYDolares(repuesto.totalVenta, repuesto.totalVentaUsd) },
                 { label: "Estado", value: <StatusBadge status={repuesto.estado} /> },
                 { label: "Pago", value: <StatusBadge status={repuesto.estadoPago} /> },
               ], actions: <button type="button" className="text-button" onClick={() => onOpenRepuesto(repuesto)} aria-label={`Ver pedido ${repuesto.numero}`}><Eye size={17} />Abrir pedido</button>,

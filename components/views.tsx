@@ -8,7 +8,7 @@ import { usePermission } from "./permissions-context";
 import type { ReactNode } from "react";
 import { ArrowDownUp, ArrowLeft, BellRing, Check, ChevronDown, Download, Edit3, Eye, ExternalLink, FileDown, FileText, Filter, ListChecks, MoreHorizontal, Plus, Trash2, Undo2, X } from "lucide-react";
 import { api, download, objectUrl } from "../lib/api";
-import { foreignMoney, GANANCIA_REPUESTOS_PCT, integerInput, money, parseIntegerInput, paymentAmount } from "../lib/format";
+import { foreignMoney, GANANCIA_REPUESTOS_PCT, integerInput, money, parseIntegerInput, paymentAmount, montoEn, pesosYDolares } from "../lib/format";
 import { daysAgoInAr, formatDateInAr, todayInAr } from "../lib/dates";
 import { matchesSearchText } from "../lib/search";
 import { descargarAvisoService, serviceDue } from "../lib/service-aviso";
@@ -810,14 +810,15 @@ export function FichaDetail({
   const ivaValor = ficha.iva ? ficha.total - subtotalDespuesDescuento : 0;
   const repuestosActivos = linkedRepuestos.filter((pedido) => pedido.estado !== "Cancelado");
   const totalRepuestos = repuestosActivos.reduce((sum, pedido) => sum + pedido.totalVenta, 0);
+  const totalRepuestosUsd = repuestosActivos.reduce((sum, pedido) => sum + (pedido.totalVentaUsd ?? 0), 0);
   const totalPresupuesto = ficha.total + totalRepuestos;
-  const cuentas = calculateCurrencyTotals({ trabajos: ficha.trabajos, descuentoGlobal: ficha.descuentoGlobal, iva: ficha.iva, totalRepuestos });
+  const cuentas = calculateCurrencyTotals({ trabajos: ficha.trabajos, descuentoGlobal: ficha.descuentoGlobal, iva: ficha.iva, totalRepuestos, totalRepuestosUsd });
   // Los totales son los guardados, que son los que se cobran; el cálculo queda para el desglose.
-  const totalesPorMoneda = cuentas && !ficha.cobroEnPesos && ficha.totalUsd !== undefined ? { ...cuentas, pesos: totalPresupuesto, dolares: ficha.totalUsd } : cuentas;
+  const totalesPorMoneda = cuentas && !ficha.cobroEnPesos && ficha.totalUsd !== undefined ? { ...cuentas, pesos: totalPresupuesto, dolares: ficha.totalUsd + totalRepuestosUsd } : cuentas;
   const saldoPendientePresupuesto = ficha.saldoPendiente + repuestosActivos.reduce((sum, pedido) => sum + pedido.saldoPendiente, 0);
   const trabajosPendientes = ficha.trabajos.some((item) => item.estadoTrabajo !== "Realizado" && item.estadoTrabajo !== "Cancelado");
   const trabajosParaMarcar = ficha.trabajos.filter((item) => item.estadoTrabajo === "Pendiente");
-  const saldoPendienteUsd = ficha.saldoPendienteUsd ?? 0;
+  const saldoPendienteUsd = (ficha.saldoPendienteUsd ?? 0) + repuestosActivos.reduce((sum, pedido) => sum + (pedido.saldoPendienteUsd ?? 0), 0);
   const entregaConSaldoPendiente = saldoPendientePresupuesto > 0 || saldoPendienteUsd > 0;
   const saveService = async () => {
     if (!serviceKm) return notify("Ingresá el kilometraje del service.", "error");
@@ -982,14 +983,14 @@ export function FichaDetail({
                   </div>
                   <small>{pedido.proveedor ? `Proveedor: ${pedido.proveedor}` : "Sin proveedor"}</small>
                   <div className="summary-order-items" role="table" aria-label={`Artículos del pedido ${pedido.numero}`}>
-                    {pedido.items.map((item) => <div key={item.id} className={item.estado === "Cancelado" ? "cancelled" : ""} role="row"><span role="cell">{item.descripcion} · {Number(item.cantidad)} u.</span><span role="cell"><StatusBadge status={item.estado} /></span><strong role="cell">{money(item.subtotalVenta)}</strong></div>)}
+                    {pedido.items.map((item) => <div key={item.id} className={item.estado === "Cancelado" ? "cancelled" : ""} role="row"><span role="cell">{item.descripcion} · {Number(item.cantidad)} u.</span><span role="cell"><StatusBadge status={item.estado} /></span><strong role="cell">{montoEn(item.subtotalVenta, item.moneda)}</strong></div>)}
                   </div>
                   {pedido.observaciones && <small className="multiline">{pedido.observaciones}</small>}
-                  <div className="summary-work-total"><span>Total pedido</span><strong>{pedido.estado === "Cancelado" ? "—" : money(pedido.totalVenta)}</strong></div>
-                  {pedido.estado !== "Cancelado" && <div className="summary-payment-amounts"><span>Cobrado <strong>{paymentAmount(pedido.montoCobrado)}</strong></span><span>Saldo <strong>{paymentAmount(pedido.saldoPendiente)}</strong></span></div>}
+                  <div className="summary-work-total"><span>Total pedido</span><strong>{pedido.estado === "Cancelado" ? "—" : pesosYDolares(pedido.totalVenta, pedido.totalVentaUsd)}</strong></div>
+                  {pedido.estado !== "Cancelado" && <div className="summary-payment-amounts"><span>Cobrado <strong>{pesosYDolares(pedido.montoCobrado, pedido.montoCobradoUsd)}</strong></span><span>Saldo <strong>{pesosYDolares(pedido.saldoPendiente, pedido.saldoPendienteUsd)}</strong></span></div>}
                 </article>
               ))}</div> : <p className="summary-empty">No hay pedidos vinculados a esta ficha.</p>}
-              <FichaTotalBar label="Total" value={paymentAmount(totalRepuestos)} />
+              <FichaTotalBar label="Total" value={totalRepuestosUsd > 0 ? pesosYDolares(totalRepuestos, totalRepuestosUsd) : paymentAmount(totalRepuestos)} />
             </div>
           </AviantoPanel>
         </section>
@@ -1128,7 +1129,9 @@ const monthLabel = (mes: string) => {
 };
 const monthSales = (month: BillingMonthResponse) => month.fichasTotal + month.repuestosVenta + month.accesoriosVenta + month.pedidosSinFichaVenta;
 // Los dólares se informan aparte: nunca se suman a los pesos.
-const monthSalesUsd = (month: BillingMonthResponse) => month.fichasTotalUsd ?? 0;
+const monthSalesUsd = (month: BillingMonthResponse) => (month.fichasTotalUsd ?? 0) + (month.repuestosVentaUsd ?? 0) + (month.accesoriosVentaUsd ?? 0) + (month.pedidosSinFichaVentaUsd ?? 0);
+const monthCostUsd = (month: BillingMonthResponse) => (month.repuestosCostoUsd ?? 0) + (month.accesoriosCostoUsd ?? 0) + (month.pedidosSinFichaCostoUsd ?? 0);
+const usdFields = (fields: [string, number | undefined][]) => fields.filter(([, value]) => (value ?? 0) > 0).map(([label, value]) => ({ label: `${label} (US$)`, value: foreignMoney(value ?? 0) }));
 
 export function ReportsView({ notify }: { notify: Notify }) {
   const [months, setMonths] = useState<BillingMonthResponse[] | null>(null);
@@ -1147,23 +1150,28 @@ export function ReportsView({ notify }: { notify: Notify }) {
     costo: sum.costo + month.repuestosCosto + month.accesoriosCosto + month.pedidosSinFichaCosto,
     ganancia: sum.ganancia + month.repuestosGanancia + month.accesoriosGanancia + month.pedidosSinFichaVenta - month.pedidosSinFichaCosto,
     dolares: sum.dolares + monthSalesUsd(month),
-  }), { facturacion: 0, costo: 0, ganancia: 0, dolares: 0 });
+    costoUsd: sum.costoUsd + monthCostUsd(month),
+    ventaRepuestosUsd: sum.ventaRepuestosUsd + monthSalesUsd(month) - (month.fichasTotalUsd ?? 0),
+  }), { facturacion: 0, costo: 0, ganancia: 0, dolares: 0, costoUsd: 0, ventaRepuestosUsd: 0 });
   const fieldsFor = (month: BillingMonthResponse) => [
     ...(visible.fichas ? [{ label: "Fichas", value: money(month.fichasTotal) }] : []),
-    ...(visible.fichas && monthSalesUsd(month) > 0 ? [{ label: "Fichas en dólares", value: foreignMoney(monthSalesUsd(month)) }] : []),
+    ...(visible.fichas ? usdFields([["Fichas", month.fichasTotalUsd]]) : []),
     ...(visible.repuestos ? [
       { label: "Repuestos · costo", value: money(month.repuestosCosto) },
       { label: "Repuestos · precio final", value: money(month.repuestosVenta) },
       { label: "Repuestos · ganancia", value: money(month.repuestosGanancia) },
+      ...usdFields([["Repuestos · costo", month.repuestosCostoUsd], ["Repuestos · precio final", month.repuestosVentaUsd]]),
     ] : []),
     ...(visible.accesorios ? [
       { label: "Accesorios · costo", value: money(month.accesoriosCosto) },
       { label: "Accesorios · precio final", value: money(month.accesoriosVenta) },
       { label: "Accesorios · ganancia", value: money(month.accesoriosGanancia) },
+      ...usdFields([["Accesorios · costo", month.accesoriosCostoUsd], ["Accesorios · precio final", month.accesoriosVentaUsd]]),
     ] : []),
     ...(visible.sinFicha ? [
       { label: "Sin ficha · costo", value: money(month.pedidosSinFichaCosto) },
       { label: "Sin ficha · precio final", value: money(month.pedidosSinFichaVenta) },
+      ...usdFields([["Sin ficha · costo", month.pedidosSinFichaCostoUsd], ["Sin ficha · precio final", month.pedidosSinFichaVentaUsd]]),
     ] : []),
     { label: "Facturación del mes", value: money(monthSales(month)), wide: true },
     ...(monthSalesUsd(month) > 0 ? [{ label: "Facturación del mes en dólares", value: foreignMoney(monthSalesUsd(month)), wide: true }] : []),
@@ -1173,7 +1181,9 @@ export function ReportsView({ notify }: { notify: Notify }) {
     {loadError ? <EmptyState title="No se pudieron cargar los reportes" body={loadError} action={<button className="button secondary" onClick={() => setReloadKey((key) => key + 1)}>Reintentar</button>} /> : !months ? <LoadingState label="Cargando reportes..." /> : <>
       <div className="metrics avianto-metrics">
         <Metric label="Facturación total" value={money(totals.facturacion)} tone="blue" detail="Fichas, repuestos y accesorios a precio final" />
-        {totals.dolares > 0 && <Metric label="Facturación en dólares" value={foreignMoney(totals.dolares)} tone="blue" detail="Trabajos presupuestados en dólares" />}
+        {totals.dolares > 0 && <Metric label="Facturación en dólares" value={foreignMoney(totals.dolares)} tone="blue" detail="Trabajos, repuestos y accesorios en dólares" />}
+        {totals.costoUsd > 0 && <Metric label="Gasto en repuestos en dólares" value={foreignMoney(totals.costoUsd)} tone="blue" detail="Precio de costo de los ítems en dólares" />}
+        {totals.costoUsd > 0 && <Metric label="Ganancia en repuestos en dólares" value={foreignMoney(totals.ventaRepuestosUsd - totals.costoUsd)} tone="green" detail="Ítems en dólares" />}
         <Metric label="Gasto en repuestos" value={money(totals.costo)} tone="blue" detail="Precio de costo de todos los pedidos" />
         <Metric label="Ganancia en repuestos" value={money(totals.ganancia)} tone="green" detail={`Recargo del ${GANANCIA_REPUESTOS_PCT}% sobre el costo`} />
       </div>

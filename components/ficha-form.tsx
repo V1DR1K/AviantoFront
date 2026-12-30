@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePermission } from "./permissions-context";
 import { Camera, Check, Plus, Save, X } from "lucide-react";
 import { api, ApiError, objectUrl } from "../lib/api";
-import { amountText, foreignMoney, integerInput, money, parseIntegerInput, parsePrice, paymentAmount, priceDraft, priceInput, roundMoney } from "../lib/format";
+import { amountText, foreignMoney, integerInput, money, parseIntegerInput, parsePrice, paymentAmount, priceDraft, priceInput, roundMoney, montoEn, pesosYDolares } from "../lib/format";
 import { todayInAr } from "../lib/dates";
 import { normalizeSearchText } from "../lib/search";
 import { calculateCurrencyTotals, calculateFichaBudget, calculateUnitDiscount, normalizeDiscountPercentage, percentageFromDiscount } from "../lib/ficha-budget";
@@ -341,12 +341,13 @@ export function FichaForm({
     updateLine(key, { realizado: true, estadoTrabajo: "Realizado" });
   };
   const repuestosTotal = (linkedRepuestos ?? []).filter((pedido) => pedido.estado !== "Cancelado").reduce((sum, pedido) => sum + pedido.totalVenta, 0);
+  const repuestosTotalUsd = (linkedRepuestos ?? []).filter((pedido) => pedido.estado !== "Cancelado").reduce((sum, pedido) => sum + (pedido.totalVentaUsd ?? 0), 0);
   const budget = useMemo(
     () => calculateFichaBudget({ trabajos, descuentoGlobal, iva, totalRepuestos: repuestosTotal }),
     [trabajos, descuentoGlobal, iva, repuestosTotal],
   );
   const { subtotalTrabajos: subtotal, ivaTotal: ivaVal, totalPresupuesto } = budget;
-  const totalesPorMoneda = calculateCurrencyTotals({ trabajos, descuentoGlobal, iva, totalRepuestos: repuestosTotal });
+  const totalesPorMoneda = calculateCurrencyTotals({ trabajos, descuentoGlobal, iva, totalRepuestos: repuestosTotal, totalRepuestosUsd: repuestosTotalUsd });
   const descuentoGlobalExcedeSubtotal = !budget.descuentoGlobalValido;
   const hasDraftContent =
     trabajos.length > 0 ||
@@ -911,9 +912,9 @@ export function FichaForm({
               <article key={pedido.id} className={`summary-linked-order${pedido.estado === "Cancelado" ? " cancelled" : ""}`}>
                 <div className="summary-linked-order-head"><strong>{pedido.numero}</strong><StatusBadge status={pedido.estado} /></div>
                 <small>{pedido.proveedor ? `Proveedor: ${pedido.proveedor}` : "Sin proveedor"}</small>
-                <div className="summary-order-items">{pedido.items.map((item) => <div key={item.id} className={item.estado === "Cancelado" ? "cancelled" : ""}><span>{item.descripcion} · {item.tipo} · {Number(item.cantidad)} u. · {item.estado}</span><strong>{money(item.subtotalVenta)}</strong></div>)}</div>
+                <div className="summary-order-items">{pedido.items.map((item) => <div key={item.id} className={item.estado === "Cancelado" ? "cancelled" : ""}><span>{item.descripcion} · {item.tipo} · {Number(item.cantidad)} u. · {item.estado}</span><strong>{montoEn(item.subtotalVenta, item.moneda)}</strong></div>)}</div>
                 {pedido.observaciones && <small className="multiline">{pedido.observaciones}</small>}
-                <div className="summary-work-total"><span>Total pedido</span><strong>{pedido.estado === "Cancelado" ? "—" : money(pedido.totalVenta)}</strong></div>
+                <div className="summary-work-total"><span>Total pedido</span><strong>{pedido.estado === "Cancelado" ? "—" : pesosYDolares(pedido.totalVenta, pedido.totalVentaUsd)}</strong></div>
               </article>
             ))}</div> : <p className="summary-empty">Los pedidos de repuestos aparecerán aquí cuando se vinculen a esta ficha.</p>}
           </section>
