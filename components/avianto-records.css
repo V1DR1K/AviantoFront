@@ -130,3 +130,12 @@
 .sale-missing h3 { margin: 0 0 4px; font-size: .85rem; text-transform: uppercase; }
 .sale-missing ul { margin: 0; padding-left: 18px; list-style: disc; }
 .sale-missing p { margin: 0; opacity: .7; }
+
+/* Detalle de pedido: un solo estado para todo el pedido y los ítems en tabla. */
+.repuesto-order-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; }
+.repuesto-order-state > div:first-child { display: grid; gap: 4px; justify-items: start; }
+.repuesto-order-state > div:first-child > span:first-child { color: var(--color-text-muted); font-size: .8125rem; }
+.repuesto-order-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.repuesto-items-panel .avianto-table-scroll table { min-width: 0; }
+.repuesto-items-panel .avianto-table-scroll :is(th, td) { padding-inline: 10px; font-variant-numeric: tabular-nums; }
+.repuesto-items-panel tr.is-cancelled td:not(:first-child) { text-decoration: line-through; color: var(--color-text-muted); }

@@ -310,8 +310,15 @@ export function RepuestoDetail({
   if (error) return <AviantoPage className="repuesto-detail-state-page"><AviantoPageHeader title="Pedido de repuestos" description="Detalle y seguimiento del pedido." actions={<button className="button secondary" onClick={onBack}>{backLabel}</button>} /><EmptyState title="No se pudo cargar el pedido" body="Revisá la notificación y volvé a intentar." action={<button className="button secondary" onClick={load}>Reintentar</button>} /></AviantoPage>;
   if (!repuesto) return <AviantoPage className="repuesto-detail-state-page"><AviantoPageHeader title="Pedido de repuestos" description="Estamos preparando el detalle del pedido." /><div className="table-loading" role="status">Cargando pedido…</div></AviantoPage>;
   const locked = repuesto.estado === "Cancelado" || repuesto.estado === "Completado";
-  const nextItemStates = (state: RepuestoItemState) => state === "Pendiente de pedir" ? ["Pedido", "Cancelado"] : state === "Pedido" ? ["Recibido", "Cancelado"] : state === "Recibido" ? ["Entregado", "Cancelado"] : [];
-  const setItemState = async (itemId: string, estado: RepuestoItemState) => { if (pending) return; setPending(true); try { const next = await api<RepuestoResponse>(`/repuestos/${repuesto.id}/items/${itemId}/estado`, { method: "PATCH", body: JSON.stringify({ estado }) }); setRepuesto(next); notify(`Ítem marcado como ${estado}.`); } catch (reason) { notify(errorMessage(reason), "error"); } finally { setPending(false); } };
+  // El pedido avanza entero: su estado es el del ítem más atrasado y el botón lleva todos al paso siguiente.
+  const pasos: RepuestoItemState[] = ["Pendiente de pedir", "Pedido", "Recibido", "Entregado"];
+  const activos = repuesto.items.filter((item) => item.estado !== "Cancelado");
+  const paso = activos.length ? Math.min(...activos.map((item) => pasos.indexOf(item.estado))) : -1;
+  const estadoItems = paso >= 0 ? pasos[paso] : null;
+  const siguiente = paso >= 0 ? pasos[paso + 1] ?? null : null;
+  const mezclados = repuesto.items.some((item) => item.estado !== estadoItems);
+  const avanzar = (estado: RepuestoItemState) => setConfirmation({ title: `Marcar pedido como ${estado}`, body: `Todos los ítems del pedido ${repuesto.numero} que estén como ${estadoItems} pasarán a ${estado}.`, confirmLabel: `Marcar como ${estado}`, successMessage: `Pedido marcado como ${estado}.`, action: async () => { const next = await patch(`/repuestos/${repuesto.id}/items/estado`, { estado }); if (!next) throw new Error("No se pudo actualizar el estado del pedido."); } });
+  const cambiarPedido = (estado: "Completado" | "Cancelado") => setConfirmation({ title: `Marcar pedido como ${estado}`, body: `El pedido ${repuesto.numero} pasará al estado ${estado}.`, confirmLabel: `Marcar como ${estado}`, successMessage: `Pedido marcado como ${estado}.`, action: async () => { const next = await patch(`/repuestos/${repuesto.id}/estado`, { estado }); if (!next) throw new Error("No se pudo actualizar el estado del pedido."); } });
   const patch = async (path: string, body: Record<string, string>) => { if (pending) return; setPending(true); try { const next = await api<RepuestoResponse>(path, { method: "PATCH", body: JSON.stringify(body) }); setRepuesto(next); return next; } catch (reason) { notify(errorMessage(reason), "error"); throw reason; } finally { setPending(false); } };
   return (
     <AviantoPage>
@@ -319,20 +326,28 @@ export function RepuestoDetail({
       <PaymentLedger resource="repuestos" documentId={repuesto.id} documentState={repuesto.estado} estadoPago={repuesto.estadoPago} total={repuesto.totalVenta} montoCobrado={repuesto.montoCobrado} saldoPendiente={repuesto.saldoPendiente} onDocumentChange={load} notify={notify} />
       <section className="detail-grid">
         <div className="form-stack">
-          <section className="panel">
+          <AviantoPanel className="table-panel repuesto-items-panel">
             <div className="panel-head"><h2>Ítems del pedido</h2></div>
-            <AviantoRecordList label="Ítems del pedido" records={repuesto.items.map((item) => ({
-              id: item.id, title: item.descripcion, fields: [
-                { label: "Tipo", value: item.tipo },
-                { label: "Cantidad", value: Number(item.cantidad) },
-                { label: "Costo", value: money(item.precioCosto) },
-                { label: "Precio final", value: money(item.precioVenta) },
-                { label: "Subtotal costo", value: money(item.subtotalCosto) },
-                { label: "Subtotal final", value: money(item.subtotalVenta) },
-                { label: "Estado", value: <StatusBadge status={item.estado} />, wide: true },
-              ], actions: !locked && <SelectField value="" disabled={pending} onChange={(value) => value && void setItemState(item.id, value as RepuestoItemState)} ariaLabel={`Cambiar estado de ${item.descripcion}`} placeholder="Cambiar estado…" options={nextItemStates(item.estado).map((option) => ({ value: option, label: option }))} />,
-            }))} />
-          </section>
+            <div className="repuesto-order-state">
+              <div><span>Estado de todo el pedido</span><StatusBadge status={locked ? repuesto.estado : estadoItems ?? repuesto.estado} /></div>
+              {!locked && can("pedidos.estado") && <div className="repuesto-order-actions">
+                {siguiente ? <button type="button" className="button primary" disabled={pending} onClick={() => avanzar(siguiente)}>Marcar como {siguiente}</button>
+                  : <button type="button" className="button primary" disabled={pending} onClick={() => cambiarPedido("Completado")}>Marcar como Completado</button>}
+                <button type="button" className="button secondary" disabled={pending} onClick={() => cambiarPedido("Cancelado")}>Cancelar pedido</button>
+              </div>}
+            </div>
+            <table>
+              <thead><tr><th>Ítem</th><th>Cantidad</th><th>Costo</th><th>Precio final</th><th>Subtotal costo</th><th>Subtotal final</th></tr></thead>
+              <tbody>{repuesto.items.map((item) => <tr key={item.id} className={item.estado === "Cancelado" ? "is-cancelled" : undefined}>
+                <td data-label="Ítem">{item.descripcion}<small>{item.tipo.charAt(0) + item.tipo.slice(1).toLowerCase()}{!locked && mezclados ? ` · ${item.estado}` : item.estado === "Cancelado" ? " · Cancelado" : ""}</small></td>
+                <td data-label="Cantidad">{Number(item.cantidad)}</td>
+                <td data-label="Costo">{money(item.precioCosto)}</td>
+                <td data-label="Precio final">{money(item.precioVenta)}</td>
+                <td data-label="Subtotal costo">{money(item.subtotalCosto)}</td>
+                <td data-label="Subtotal final">{money(item.subtotalVenta)}</td>
+              </tr>)}</tbody>
+            </table>
+          </AviantoPanel>
         </div>
         <aside className="summary repuesto-summary">
           <h3>Resumen del pedido</h3>
@@ -344,14 +359,6 @@ export function RepuestoDetail({
           </dl>
           <div className="total"><span>Costo</span><strong>{money(repuesto.totalCosto)}</strong></div>
           <div className="total"><span>Total final</span><strong>{money(repuesto.totalVenta)}</strong></div>
-          <div className="summary-group">
-            <h4>Estado del pedido</h4>
-            <div className="summary-actions">
-              {repuestoStates.filter((option) => option !== repuesto.estado && !(option === "Cancelado" && repuesto.estado === "Completado") && !(option === "Completado" && repuesto.estado === "Cancelado")).map((option) => (
-                <button key={option} className="button secondary large" disabled={pending || !can("pedidos.estado")} onClick={() => setConfirmation({ title: `Marcar pedido como ${option}`, body: `El pedido ${repuesto.numero} pasará al estado ${option}.`, confirmLabel: `Marcar como ${option}`, successMessage: `Pedido marcado como ${option}.`, action: async () => { const next = await patch(`/repuestos/${repuesto.id}/estado`, { estado: option }); if (!next) throw new Error("No se pudo actualizar el estado del pedido."); } })}>Marcar {option}</button>
-              ))}
-            </div>
-          </div>
         </aside>
       </section>
       <CreateRepuestoDialog
