@@ -66,7 +66,7 @@ Todos los paths siguientes incluyen el prefijo `/api`.
 
 ### PATCH (9)
 
-- `/clientes/{id}/datos-completos`, `/motovehiculos/{id}/circuito`, `/motovehiculos/{id}/config-service`, `/ventas/{id}/items/{itemId}`, `/fichas/{id}/estado`, `/fichas/{id}/trabajos/{trabajoId}/estado`, `/fichas/{id}/revision/controles/{controlId}`, `/repuestos/{id}/estado`, `/repuestos/{id}/items/{itemId}/estado`.
+- `/clientes/{id}/datos-completos`, `/motovehiculos/{id}/circuito`, `/motovehiculos/{id}/config-service`, `/ventas/{id}/items/{itemId}`, `/fichas/{id}/estado`, `/fichas/{id}/trabajos/{trabajoId}/estado`, `/fichas/{id}/revision/controles/{controlId}`, `/repuestos/{id}/estado`, `/repuestos/{id}/items/estado`, `/repuestos/{id}/items/{itemId}/estado`.
 
 ### DELETE (12)
 
