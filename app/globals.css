@@ -693,6 +693,12 @@ nav.tabs button.active {
   padding: 0;
   overflow: hidden;
 }
+/* La lista de clientes del buscador sobresale del panel: no puede recortarse. */
+.sale-buyer-panel {
+  position: relative;
+  z-index: 2;
+  overflow: visible;
+}
 .sale-checklist-panel > .panel-head,
 .sale-buyer-panel > .panel-head,
 .sale-transfer-panel > .panel-head,
