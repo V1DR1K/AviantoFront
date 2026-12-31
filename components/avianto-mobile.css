@@ -393,3 +393,14 @@ body main.login-page .login-card .button.primary { background: var(--brand-white
   background: color-mix(in srgb, var(--brand-blue) 78%, black);
   color: var(--brand-white);
 }
+
+/* Acciones del perfil: un solo ancho de columna para todas las pestañas. */
+.avianto-detail-page { --moto-action-width: 296px; }
+@container moto-content (min-width: 761px) {
+  .avianto-detail-page .moto-service-feature { grid-template-columns: minmax(0, 1fr) var(--moto-action-width); }
+  .avianto-detail-page .moto-profile-services .moto-profile-section-heading { display: grid; grid-template-columns: minmax(0, 1fr) var(--moto-action-width); gap: 18px; }
+  .avianto-detail-page .moto-profile-services .moto-profile-section-actions { display: flex; flex-wrap: wrap; width: 100%; }
+  .avianto-detail-page .moto-profile-services .moto-profile-section-action { flex: 0 0 auto; min-inline-size: 0; white-space: nowrap; }
+  .avianto-detail-page .moto-profile-services .moto-profile-section-action.is-create { flex: 1 1 0; }
+  .avianto-detail-page .moto-profile-services .moto-profile-section-action.is-edit { order: 1; flex-basis: 100%; }
+}

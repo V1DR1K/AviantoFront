@@ -555,7 +555,7 @@ export function MotoDetail({
     className: "moto-client-edit",
   }] : [];
   const serviceActions: ProfileSectionAction[] = [
-    ...(can("services.registrar") ? [{ label: "Nuevo service", icon: <Plus size={18} aria-hidden="true" />, kind: "create" as const, onClick: openNewService, disabled: serviceSaving }] : []),
+    ...(can("services.registrar") ? [{ label: "Nuevo", icon: <Plus size={18} aria-hidden="true" />, kind: "create" as const, onClick: openNewService, disabled: serviceSaving }] : []),
     ...(latestService && can("services.editar") ? [{ label: "Editar último service", icon: <Pencil size={17} aria-hidden="true" />, kind: "edit" as const, onClick: () => openEditService(latestService) }] : []),
     ...(can("motos.editar") ? [{ label: "Configurar periodos", icon: <Settings2 size={18} aria-hidden="true" />, kind: "settings" as const, onClick: openConfig }] : []),
   ];
