@@ -404,3 +404,22 @@ body main.login-page .login-card .button.primary { background: var(--brand-white
   .avianto-detail-page .moto-profile-services .moto-profile-section-action.is-create { flex: 1 1 0; }
   .avianto-detail-page .moto-profile-services .moto-profile-section-action.is-edit { order: 1; flex-basis: 100%; }
 }
+/* Todas las pestañas: mismo recuadro de título y misma columna de acciones. */
+.avianto-detail-page .moto-profile-section-heading .moto-section-title,
+.avianto-detail-page .moto-history-title,
+.avianto-detail-page .moto-transfer-history > .moto-section-title { display: grid; place-items: center; min-height: 48px; }
+.avianto-detail-page .moto-profile-table > .filter-bar,
+.avianto-detail-page .moto-service-filters > .filter-bar { padding-inline: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+@container moto-content (min-width: 761px) {
+  .avianto-detail-page .moto-profile-section-heading { display: grid; grid-template-columns: minmax(0, 1fr) var(--moto-action-width); gap: 18px; }
+  .avianto-detail-page .moto-profile-section-heading .moto-section-title { width: 100%; }
+  .avianto-detail-page .moto-profile-section-heading .moto-profile-section-actions { display: flex; flex-wrap: wrap; width: 100%; }
+  .avianto-detail-page .moto-profile-section-heading .moto-profile-section-action { flex: 1 1 0; min-inline-size: 0; }
+  .avianto-detail-page .moto-profile-services .moto-profile-section-heading .moto-profile-section-action.is-settings { flex: 0 0 auto; }
+  .avianto-detail-page .moto-profile-services .moto-profile-section-heading .moto-profile-section-action.is-edit { flex-basis: 100%; }
+  .avianto-detail-page .filter-bar-head:has(.moto-history-title) { display: grid; grid-template-columns: minmax(0, 1fr) var(--moto-action-width); gap: 18px; }
+  .avianto-detail-page .filter-bar-head:has(.moto-history-title) .moto-history-title { width: 100%; }
+  .avianto-detail-page .filter-bar-toggle { justify-content: center; width: var(--moto-action-width); min-height: 48px; }
+  .avianto-detail-page .filter-bar-head:has(.moto-history-title) .filter-bar-toggle { width: 100%; }
+  .avianto-detail-page .moto-transfer-history > .moto-section-title { width: calc(100% - var(--moto-action-width) - 18px); margin-inline: 0; }
+}
