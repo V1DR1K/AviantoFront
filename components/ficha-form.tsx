@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { usePermission } from "./permissions-context";
 import { Camera, Check, Plus, Save, X } from "lucide-react";
 import { api, ApiError, objectUrl } from "../lib/api";
-import { amountText, foreignMoney, integerInput, money, parseIntegerInput, parsePrice, paymentAmount, priceDraft, priceInput, roundMoney, montoEn, pesosYDolares } from "../lib/format";
+import { amountText, foreignMoney, integerInput, money, parseIntegerInput, parsePrice, paymentAmount, priceDraft, priceInput, roundMoney, montoEn, pesosYDolares, capitalizeFirst } from "../lib/format";
 import { todayInAr } from "../lib/dates";
 import { normalizeSearchText } from "../lib/search";
 import { calculateCurrencyTotals, calculateFichaBudget, calculateUnitDiscount, normalizeDiscountPercentage, percentageFromDiscount } from "../lib/ficha-budget";
@@ -631,10 +631,17 @@ export function FichaForm({
                         onBlur={() => window.setTimeout(() => setWorkOpen((key) => key === trabajo.key ? null : key), 120)}
                         onChange={(event) => {
                           if (trabajo.catalogo) return;
-                          updateLine(trabajo.key, { descripcion: event.target.value });
+                          const input = event.target;
+                          const descripcion = capitalizeFirst(input.value);
+                          if (descripcion !== input.value) {
+                            const { selectionStart, selectionEnd } = input;
+                            input.value = descripcion;
+                            input.setSelectionRange(selectionStart, selectionEnd);
+                          }
+                          updateLine(trabajo.key, { descripcion });
                           // La búsqueda lanzada al entrar al campo no debe pisar a la de lo que se escribe ahora.
                           workSearchController.current?.abort();
-                          setWorkQuery(event.target.value);
+                          setWorkQuery(descripcion);
                           setWorkOpen(trabajo.key);
                         }}
                         placeholder="Ej.: Cambio de aceite"

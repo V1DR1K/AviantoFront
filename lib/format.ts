@@ -47,3 +47,6 @@ export const precioFinal = (costo: number) => Math.round(costo * (100 + GANANCIA
 export const montoEn = (value: number, moneda?: "ARS" | "USD") => moneda === "USD" ? foreignMoney(value) : money(value);
 /** Importe de un documento con dos cuentas: las muestra por separado y nunca convierte entre monedas. */
 export const pesosYDolares = (pesos: number, dolares = 0) => dolares > 0 ? (pesos > 0 ? `${money(pesos)} + ${foreignMoney(dolares)}` : foreignMoney(dolares)) : money(pesos);
+
+/** Primera letra en mayúscula; el resto queda como se escribió. */
+export const capitalizeFirst = (text: string) => text.replace(/^(\s*)(\p{L})/u, (_, space: string, letter: string) => space + letter.toLocaleUpperCase("es-AR"));
